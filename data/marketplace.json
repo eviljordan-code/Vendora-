@@ -1,0 +1,1033 @@
+{
+  "users": [
+    {
+      "id": "usr_b01cda4718ff",
+      "email": "seller.chidi@gmail.com",
+      "displayName": "Chidi Okafor",
+      "role": "seller",
+      "isOwner": false,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/default-user=s96-c",
+      "authProvider": "google",
+      "onboardingComplete": false,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-10-30T10:21:09.804Z",
+      "updatedAt": "2026-11-11T08:54:17.987Z"
+    },
+    {
+      "id": "usr_d8258c132798",
+      "email": "dahveedthevillian@gmail.com",
+      "displayName": "David Antonio Nsofor-El-Yudo",
+      "role": "seller",
+      "isOwner": false,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocLrc8Mn3eRpQzxb69XzOmRAxo7gyN-VGFZTaSyzl7UHuf6h7g=s96-c",
+      "googleId": "115461804978274821849",
+      "authProvider": "google",
+      "onboardingComplete": true,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-11-02T06:09:35.042Z",
+      "updatedAt": "2026-11-13T14:33:11.336Z"
+    },
+    {
+      "id": "usr_18cec58cfd3a",
+      "email": "newmerchant.1794211855816@gmail.com",
+      "displayName": "New Artisan",
+      "role": "seller",
+      "isOwner": false,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/default-user=s96-c",
+      "googleId": "google_new_1794211855816",
+      "authProvider": "google",
+      "onboardingComplete": false,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-11-09T08:10:55.826Z",
+      "updatedAt": "2026-11-11T08:54:18.063Z"
+    },
+    {
+      "id": "usr_16d9b4140559",
+      "email": "testmerchant99@gmail.com",
+      "displayName": "Test Merchant",
+      "role": "seller",
+      "isOwner": false,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/default-user=s96-c",
+      "authProvider": "google",
+      "onboardingComplete": false,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-11-09T08:17:58.740Z",
+      "updatedAt": "2026-11-11T08:54:18.087Z"
+    },
+    {
+      "id": "usr_2cb573d482b9",
+      "email": "brandnewvisitor99@gmail.com",
+      "displayName": "Amina Danjuma",
+      "role": "seller",
+      "isOwner": false,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/default-user=s96-c",
+      "googleId": "g_new_amina_99",
+      "authProvider": "google",
+      "onboardingComplete": false,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-11-09T09:55:01.976Z",
+      "updatedAt": "2026-11-11T08:54:18.112Z"
+    },
+    {
+      "id": "usr_a92bc5a8d895",
+      "email": "device.user77@gmail.com",
+      "displayName": "Mobile User",
+      "role": "seller",
+      "isOwner": false,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/default-user=s96-c",
+      "authProvider": "google",
+      "onboardingComplete": false,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-11-09T10:05:10.726Z",
+      "updatedAt": "2026-11-11T08:54:18.137Z"
+    },
+    {
+      "id": "usr_4bc64ea06dac",
+      "email": "errling988@gmail.com",
+      "displayName": "Errling",
+      "role": "seller",
+      "isOwner": false,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocIaO6pXxX638oe_pbBvZ-YrmBlNsOOMs4sAztQO_54M3DneVg=s96-c",
+      "googleId": "111875689854178454950",
+      "authProvider": "google",
+      "onboardingComplete": false,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-11-13T19:02:47.230Z",
+      "updatedAt": "2026-11-13T19:02:47.230Z"
+    },
+    {
+      "id": "usr_ce34ce5bb5ad",
+      "email": "eviljordaann@gmail.com",
+      "displayName": "Jordan",
+      "role": "seller",
+      "isOwner": false,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocLrWj_XL7G4bmC01SZ3cyjlUFT3UIkvhR-xl1WzUty6ieCPoA=s96-c",
+      "googleId": "100297949958106140482",
+      "authProvider": "google",
+      "onboardingComplete": true,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-10-30T16:06:12.957Z",
+      "updatedAt": "2026-11-11T10:20:13.399Z"
+    },
+    {
+      "id": "usr_owner_antonio",
+      "email": "antonioelyudo@gmail.com",
+      "displayName": "Antonio Elyudo",
+      "role": "admin",
+      "isOwner": true,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocLLis8S9Lv82QFvp3V7N6v_Zqz3r_YFhCikvEUhuJDqnhQMN-AM=s96-c",
+      "googleId": "117963769462317392217",
+      "authProvider": "google",
+      "onboardingComplete": true,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-10-30T10:14:18.818Z",
+      "updatedAt": "2026-11-13T20:00:22.096Z"
+    }
+  ],
+  "sellers": [
+    {
+      "id": "sel_54792d2cb0fb",
+      "ownerUserId": "usr_ce34ce5bb5ad",
+      "shopName": "Jordan luxe",
+      "slug": "jordan-luxe",
+      "description": "Clothing brand in owerri",
+      "logoUrl": "https://lh3.googleusercontent.com/a/ACg8ocLrWj_XL7G4bmC01SZ3cyjlUFT3UIkvhR-xl1WzUty6ieCPoA=s96-c",
+      "contactPhone": "2349132547974",
+      "whatsappNumber": "2349132547974",
+      "location": "Lagos, Nigeria",
+      "country": "Nigeria",
+      "contactEmail": "eviljordaann@gmail.com",
+      "approvalStatus": "approved",
+      "statusNotes": "Automatically verified after scheduled validation period.",
+      "emailVerified": true,
+      "autoVerificationScheduledFor": "2026-10-30T16:13:11.582Z",
+      "verifiedAt": "2026-11-02T06:25:20.011Z",
+      "verificationMethod": "automatic",
+      "averageRating": 0,
+      "totalReviews": 0,
+      "isFeaturedStore": false,
+      "viewsCount": 0,
+      "whatsappClicksCount": 0,
+      "createdAt": "2026-10-30T16:08:11.707Z",
+      "updatedAt": "2026-11-11T08:54:18.189Z"
+    },
+    {
+      "id": "sel_bcd95e1ee5ce",
+      "ownerUserId": "usr_d8258c132798",
+      "shopName": "David Sling",
+      "slug": "david-sling",
+      "description": "Get yr perfume products here",
+      "logoUrl": "https://lh3.googleusercontent.com/a/ACg8ocLrc8Mn3eRpQzxb69XzOmRAxo7gyN-VGFZTaSyzl7UHuf6h7g=s96-c",
+      "contactPhone": "09132547974",
+      "whatsappNumber": "2349132547974",
+      "location": "Owerri, Imo",
+      "country": "Nigeria",
+      "state": "Imo",
+      "city": "Owerri",
+      "lga": "Owerri North",
+      "latitude": 5.4832,
+      "longitude": 7.0358,
+      "contactEmail": "dahveedthevillian@gmail.com",
+      "approvalStatus": "approved",
+      "statusNotes": "Automatically verified after scheduled validation period.",
+      "emailVerified": true,
+      "autoVerificationScheduledFor": "2026-11-03T10:53:57.289Z",
+      "verifiedAt": "2026-11-03T10:54:09.462Z",
+      "verificationMethod": "automatic",
+      "averageRating": 0,
+      "totalReviews": 0,
+      "isFeaturedStore": false,
+      "viewsCount": 0,
+      "whatsappClicksCount": 0,
+      "createdAt": "2026-11-03T10:48:57.438Z",
+      "updatedAt": "2026-11-11T15:38:17.713Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat_001",
+      "name": "Footwear & Shoes",
+      "slug": "footwear-shoes",
+      "description": "Handcrafted leather sneakers, boots, and casual shoes",
+      "isActive": true,
+      "displayOrder": 1,
+      "createdAt": "2026-10-30T10:14:18.818Z",
+      "updatedAt": "2026-11-11T08:54:17.262Z"
+    },
+    {
+      "id": "cat_002",
+      "name": "Bags & Luggage",
+      "slug": "bags-luggage",
+      "description": "Durable waxed canvas backpacks, weekenders, and totes",
+      "isActive": true,
+      "displayOrder": 2,
+      "createdAt": "2026-10-30T10:14:18.818Z",
+      "updatedAt": "2026-11-11T08:54:17.796Z"
+    },
+    {
+      "id": "cat_003",
+      "name": "Watches & Jewelry",
+      "slug": "watches-jewelry",
+      "description": "Chronographs, automatic timepieces, and accessories",
+      "isActive": true,
+      "displayOrder": 3,
+      "createdAt": "2026-10-30T10:14:18.818Z",
+      "updatedAt": "2026-11-11T08:54:17.826Z"
+    },
+    {
+      "id": "cat_004",
+      "name": "Tech Accessories",
+      "slug": "tech-accessories",
+      "description": "Leather smartphone cases, wireless stands, and sleeves",
+      "isActive": true,
+      "displayOrder": 4,
+      "createdAt": "2026-10-30T10:14:18.818Z",
+      "updatedAt": "2026-11-11T08:54:17.854Z"
+    },
+    {
+      "id": "cat_005",
+      "name": "Fashion & Apparel",
+      "slug": "fashion-apparel",
+      "description": "Contemporary African fashion and streetwear",
+      "isActive": true,
+      "displayOrder": 5,
+      "createdAt": "2026-10-30T10:14:18.818Z",
+      "updatedAt": "2026-11-11T08:54:17.883Z"
+    },
+    {
+      "id": "cat_006",
+      "name": "Home & Living",
+      "slug": "home-living",
+      "description": "Artisanal ceramics, table decor, and homeware",
+      "isActive": true,
+      "displayOrder": 6,
+      "createdAt": "2026-10-30T10:14:18.818Z",
+      "updatedAt": "2026-11-11T08:54:17.910Z"
+    }
+  ],
+  "products": [],
+  "sellerApplications": [
+    {
+      "id": "app_48540bfff031",
+      "ownerUserId": "usr_92be2000a62e",
+      "requestedShopName": "Lagos Leather Crafts",
+      "requestedWhatsapp": "2348031234567",
+      "requestedContactPhone": "08031234567",
+      "requestedLocation": "Victoria Island, Lagos",
+      "requestedDescription": "Handcrafted bespoke leather footwear and travel bags",
+      "contactEmail": "seller.lagos@gmail.com",
+      "applicationStatus": "approved",
+      "reviewNotes": "Account verified and approved by Marketplace Administration",
+      "createdAt": "2026-11-02T06:25:19.995Z",
+      "reviewedBy": "Marketplace Administrator",
+      "reviewedAt": "2026-10-30T09:56:59.185Z"
+    },
+    {
+      "id": "app_095f0ba91739",
+      "ownerUserId": "usr_ce34ce5bb5ad",
+      "requestedShopName": "Jordan luxe",
+      "requestedWhatsapp": "2349132547974",
+      "requestedContactPhone": "2349132547974",
+      "requestedLocation": "Lagos, Nigeria",
+      "requestedDescription": "Clothing brand in owerri",
+      "contactEmail": "eviljordaann@gmail.com",
+      "applicationStatus": "approved",
+      "reviewNotes": "Seller automatically verified after scheduled system delay.",
+      "reviewedBy": "System (Automated Scheduler)",
+      "reviewedAt": "2026-11-02T06:25:20.011Z",
+      "createdAt": "2026-10-30T16:08:11.711Z"
+    },
+    {
+      "id": "app_43d51dfe92e1",
+      "ownerUserId": "usr_d8258c132798",
+      "requestedShopName": "David Sling",
+      "requestedWhatsapp": "2349132547974",
+      "requestedContactPhone": "09132547974",
+      "requestedLocation": "Owerri, Imo",
+      "requestedDescription": "Get yr perfume products here",
+      "contactEmail": "dahveedthevillian@gmail.com",
+      "applicationStatus": "approved",
+      "reviewNotes": "Seller automatically verified after scheduled system delay.",
+      "reviewedBy": "System (Automated Scheduler)",
+      "reviewedAt": "2026-11-03T10:54:09.463Z",
+      "createdAt": "2026-11-03T10:48:57.412Z"
+    }
+  ],
+  "settings": {
+    "marketplaceName": "Vendora Nigeria",
+    "currencyCode": "NGN",
+    "currencySymbol": "₦",
+    "supportWhatsapp": "2348000000000",
+    "contactEmail": "support@vendora.ng",
+    "autoApproveSellers": false,
+    "enableProductModeration": false,
+    "announcementText": "Direct seller-to-buyer WhatsApp checkout • Zero intermediary fees",
+    "autoVerificationDelayMinutes": 5
+  },
+  "sessions": [
+    {
+      "token": "d72e59ac4fcd230a02722bc40602e0fb16148a6bb7aee477272d0b07e3b1dac0",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-13T09:56:30.147Z"
+    },
+    {
+      "token": "096892a06a3e4dcf33aadbc28b8b75d4a6804942f630fc5180549104e3b7c302",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-13T09:56:34.629Z"
+    },
+    {
+      "token": "b6fa73e85515c36d3d6636797937c1de6ddb66b3560603d926b8edabdf930481",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-13T09:56:39.837Z"
+    },
+    {
+      "token": "8e80013acfe18540d88babddbf1f4b92f5a3c302ee8f602bfde8e93f5fa46d77",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-13T09:56:45.032Z"
+    },
+    {
+      "token": "95c492075904915876b04dae78bb7231806be4a8c483133e08fc82ddbf5c042e",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-13T09:56:49.958Z"
+    },
+    {
+      "token": "d8872d1470b3c413ab14d2a05dc45a6679d936e0d279b63b326fc14f80b58726",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-13T09:56:54.301Z"
+    },
+    {
+      "token": "4a3e2f5b12d4e991b2cab2774119b66f98c4f6ecfdffe0abe83eb3f34e0a036a",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-13T09:56:59.165Z"
+    },
+    {
+      "token": "4f175b8542dfc33b8337be537233c9f2f3619b95d95b838b4c892e22ff4d7094",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-13T09:57:07.550Z"
+    },
+    {
+      "token": "ca4ab57f4a8ce2ae6d54736e38b28ecc98fbe0acbcff464aba6341c8fee37890",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-13T10:20:44.031Z"
+    },
+    {
+      "token": "17522c7396df567174bd514d92383987c8b478f5a3226d665957499c47fe8fc4",
+      "userId": "usr_b01cda4718ff",
+      "role": "seller",
+      "expiresAt": "2026-11-13T10:21:09.701Z"
+    },
+    {
+      "token": "12460d500cafbf4edac8f6529fc919a01352fe78d031f247904120782e664315",
+      "userId": "usr_b01cda4718ff",
+      "role": "seller",
+      "expiresAt": "2026-11-15T18:05:34.053Z"
+    },
+    {
+      "token": "ed21f21b7412a792c288c46bbcaa3b1ca703c4062835e257448c7acf1bb288e7",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-15T18:05:34.102Z"
+    },
+    {
+      "token": "7844ccfe7ffce323103a15b04c68f77268154352615936fa2ea2dfffdb60331a",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-17T02:32:25.626Z"
+    },
+    {
+      "token": "fbddca43cae04613f82fd8fe0eba13cdebc22930937904ed68a1e7f1980514ef",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-17T11:00:34.093Z"
+    },
+    {
+      "token": "35fbf8da36fc7b7fe13e7bb49de1f5c285d231b44f20ed1fe3d6ef7cbe9fd52e",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-19T09:26:28.368Z"
+    },
+    {
+      "token": "a01c5f765020e3c4e2c7d8988ac7c1dbec40880824b25175c1e2198568a1fef7",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-19T09:26:29.442Z"
+    },
+    {
+      "token": "12ee178424751ff1cf4a72f8e9a152ee3efbed4143bceacfa40ba6a7dcf01528",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-19T09:27:00.859Z"
+    },
+    {
+      "token": "de1269b595c3447e75a5e9204376172e49a546d3d14713b42018f54731ccaf74",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-19T09:27:02.094Z"
+    },
+    {
+      "token": "c5c40e8b5826524421c4a3e13e643aaf20e10227c9323e2ab5331db09c0a3fcb",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-19T09:27:30.569Z"
+    },
+    {
+      "token": "7ce9f0c5a5cba48667b30503f79cb52ac46aaa3f1cb090b25e8660ad4716fe24",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-19T09:27:31.537Z"
+    },
+    {
+      "token": "b54e9116f7c6aba4bce7fd234fc65ca9f290c04a7ae8e299f422dbff3d5c4b48",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-23T08:10:55.842Z"
+    },
+    {
+      "token": "14fc9023222b908b06d72f4721a7febad6fbbbee4df9af3ee0e6837109506896",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-23T08:17:54.358Z"
+    },
+    {
+      "token": "9ec4371d32a01c257c797923c6b9a59687ffeb6d4bbce1e1d0c84b52f780919b",
+      "userId": "usr_16d9b4140559",
+      "role": "seller",
+      "expiresAt": "2026-11-23T08:17:58.758Z"
+    },
+    {
+      "token": "749490ce44b78254fe2208681bb635d8c83c2d3bb673f550d3e88f9d234a87b5",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-23T09:46:35.199Z"
+    },
+    {
+      "token": "c7863b4a09646fb70ef957c56cef995dcca1064dd674a3a1e8d41e0d1bcf5413",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-23T09:46:39.411Z"
+    },
+    {
+      "token": "56d06baf457cd3303138348765266a28bb7bc6e62993ddd6bea41f06ab3d9737",
+      "userId": "usr_2cb573d482b9",
+      "role": "seller",
+      "expiresAt": "2026-11-23T09:55:01.990Z"
+    },
+    {
+      "token": "75f76062f9cf41a172a753f7727cdd9e29bc17a1fb7ca043298727a480da82aa",
+      "userId": "usr_2cb573d482b9",
+      "role": "seller",
+      "expiresAt": "2026-11-23T09:55:07.272Z"
+    },
+    {
+      "token": "af3ac738ae93c63927a9e5c9b09be22dbaf74cbd4c8c583c32e0c7d64431cb58",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-23T09:55:10.469Z"
+    },
+    {
+      "token": "d792d8638e2a4a006c5c8e4a9131ceb23f6dc7957074f86c4db6e0e9f02d1076",
+      "userId": "usr_92be2000a62e",
+      "role": "seller",
+      "expiresAt": "2026-11-23T09:55:15.001Z"
+    },
+    {
+      "token": "4a0a43b15e329faeb5287b46d2bd09c7fbb52bc73cbdd2f0d06d6912ea829866",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-11-23T10:05:05.938Z"
+    },
+    {
+      "token": "9f750864e6eb024edf786801ab9083bcf98865188d56f3ea815c2813b8245c9c",
+      "userId": "usr_a92bc5a8d895",
+      "role": "seller",
+      "expiresAt": "2026-11-23T10:05:10.739Z"
+    },
+    {
+      "token": "f9bcea7e5da019b82d2048ddbb9a902bf252de881f9cb56b4f4dcc4a0e8a5822",
+      "userId": "usr_d8258c132798",
+      "role": "seller",
+      "expiresAt": "2026-11-25T09:40:43.680Z"
+    },
+    {
+      "token": "17979c454e985b407fccd0ea6977479642bb985ef1c6fbb167a81aaba77d7e7d",
+      "userId": "usr_ce34ce5bb5ad",
+      "role": "seller",
+      "expiresAt": "2026-11-25T09:41:02.379Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "log_1794390043740_21f02a0e",
+      "action": "product_removed",
+      "performedBy": "David Sling",
+      "targetId": "prod_694ab40a8702",
+      "targetName": "Temporary Test Item For Deletion",
+      "details": "Permanently deleted product \"Temporary Test Item For Deletion\" from marketplace",
+      "timestamp": "2026-11-11T09:40:43.741Z"
+    },
+    {
+      "id": "log_1794218710608_1f96065d",
+      "action": "seller_google_registered",
+      "performedBy": "Mobile User",
+      "targetId": "usr_a92bc5a8d895",
+      "targetName": "Mobile User",
+      "details": "User signed in via Google: \"device.user77@gmail.com\" (Seller).",
+      "timestamp": "2026-11-09T10:05:10.608Z"
+    },
+    {
+      "id": "log_1794218101965_8e116dea",
+      "action": "seller_google_registered",
+      "performedBy": "Amina Danjuma",
+      "targetId": "usr_2cb573d482b9",
+      "targetName": "Amina Danjuma",
+      "details": "User signed in via Google: \"brandnewvisitor99@gmail.com\" (Seller).",
+      "timestamp": "2026-11-09T09:55:01.965Z"
+    },
+    {
+      "id": "log_1794212278617_b01e0efc",
+      "action": "seller_google_registered",
+      "performedBy": "Test Merchant",
+      "targetId": "usr_16d9b4140559",
+      "targetName": "Test Merchant",
+      "details": "User signed in via Google: \"testmerchant99@gmail.com\" (Seller).",
+      "timestamp": "2026-11-09T08:17:58.617Z"
+    },
+    {
+      "id": "log_1794211855817_cc397e6f",
+      "action": "seller_google_registered",
+      "performedBy": "New Artisan",
+      "targetId": "usr_18cec58cfd3a",
+      "targetName": "New Artisan",
+      "details": "User signed in via Google: \"newmerchant.1794211855816@gmail.com\" (Seller).",
+      "timestamp": "2026-11-09T08:10:55.817Z"
+    },
+    {
+      "id": "log_auto_verify_1793703249463_e5c063",
+      "action": "seller_auto_verified",
+      "performedBy": "System (Automated Scheduler)",
+      "targetId": "sel_bcd95e1ee5ce",
+      "targetName": "David Sling",
+      "details": "Seller \"David Sling\" automatically verified after scheduled automated delay. Store is now live on marketplace.",
+      "timestamp": "2026-11-03T10:54:09.463Z"
+    },
+    {
+      "id": "log_1793673145839_450e6662",
+      "action": "user_deleted",
+      "performedBy": "Antonio",
+      "targetId": "usr_e18f690cf97b",
+      "targetName": "test.sellerb@example.com",
+      "details": "Deleted user account \"test.sellerb@example.com\" (Fatima Abuja) and related records.",
+      "timestamp": "2026-11-03T02:32:25.839Z"
+    },
+    {
+      "id": "log_1793673145734_5053a14d",
+      "action": "user_deleted",
+      "performedBy": "Antonio",
+      "targetId": "usr_b9b082cbdcfb",
+      "targetName": "test.sellera@example.com",
+      "details": "Deleted user account \"test.sellera@example.com\" (Ibrahim Kano) and related records.",
+      "timestamp": "2026-11-03T02:32:25.734Z"
+    },
+    {
+      "id": "log_1793673145702_c670f294",
+      "action": "seller_google_registered",
+      "performedBy": "Fatima Abuja",
+      "targetId": "usr_e18f690cf97b",
+      "targetName": "Fatima Abuja",
+      "details": "User signed in via Google: \"test.sellerb@example.com\" (Seller).",
+      "timestamp": "2026-11-03T02:32:25.702Z"
+    },
+    {
+      "id": "log_1793673145631_cd737255",
+      "action": "seller_approved",
+      "performedBy": "Antonio",
+      "targetId": "sel_b2162931822e",
+      "targetName": "Kano Leather & Craft",
+      "details": "Seller \"Kano Leather & Craft\" status updated to approved. Notes: Verified for marketplace",
+      "timestamp": "2026-11-03T02:32:25.631Z"
+    },
+    {
+      "id": "log_1793673145465_bea1c1e7",
+      "action": "seller_onboarding_completed",
+      "performedBy": "Ibrahim Kano",
+      "targetId": "sel_b2162931822e",
+      "targetName": "Kano Leather & Craft",
+      "details": "Completed store onboarding for \"Kano Leather & Craft\". Automated seller verification queued for ~5 mins.",
+      "timestamp": "2026-11-03T02:32:25.465Z"
+    },
+    {
+      "id": "log_1793673145328_577168b9",
+      "action": "seller_google_registered",
+      "performedBy": "Ibrahim Kano",
+      "targetId": "usr_b9b082cbdcfb",
+      "targetName": "Ibrahim Kano",
+      "details": "User signed in via Google: \"test.sellera@example.com\" (Seller).",
+      "timestamp": "2026-11-03T02:32:25.328Z"
+    },
+    {
+      "id": "log_1793355669699_01932f7c",
+      "action": "seller_google_registered",
+      "performedBy": "Chidi Okafor",
+      "targetId": "usr_b01cda4718ff",
+      "targetName": "Chidi Okafor",
+      "details": "User signed in via Google: \"seller.chidi@gmail.com\" (Seller).",
+      "timestamp": "2026-10-30T10:21:09.699Z"
+    },
+    {
+      "id": "log_1793354219185_8ff33e47",
+      "action": "seller_approved",
+      "performedBy": "Marketplace Administrator",
+      "targetId": "sel_6b7909572957",
+      "targetName": "Lagos Leather Crafts",
+      "details": "Seller \"Lagos Leather Crafts\" status updated to approved.",
+      "timestamp": "2026-10-30T09:56:59.185Z"
+    },
+    {
+      "id": "log_1793354199863_da658b1e",
+      "action": "seller_onboarding_completed",
+      "performedBy": "Emeka Obi",
+      "targetId": "sel_6b7909572957",
+      "targetName": "Lagos Leather Crafts",
+      "details": "Completed store onboarding for \"Lagos Leather Crafts\". Automated seller verification queued for ~5 mins.",
+      "timestamp": "2026-10-30T09:56:39.863Z"
+    },
+    {
+      "id": "log_1793354199837_0ae31fb7",
+      "action": "seller_google_registered",
+      "performedBy": "Emeka Obi",
+      "targetId": "usr_92be2000a62e",
+      "targetName": "Emeka Obi",
+      "details": "User signed in via Google: \"seller.lagos@gmail.com\" (Seller).",
+      "timestamp": "2026-10-30T09:56:39.837Z"
+    },
+    {
+      "id": "log_google_auth_init",
+      "action": "google_auth_migration",
+      "performedBy": "System (Maintenance)",
+      "details": "All previous email-and-password test accounts deleted. Google-only authentication activated. Owner administrator established.",
+      "timestamp": "2026-10-30T09:45:00.000Z"
+    },
+    {
+      "id": "log_1793599774919_0451d110",
+      "action": "seller_google_registered",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "usr_d8258c132798",
+      "targetName": "David Antonio Nsofor-El-Yudo",
+      "details": "User signed in via Google: \"dahveedthevillian@gmail.com\" (Seller).",
+      "timestamp": "2026-11-02T06:09:35.065Z"
+    },
+    {
+      "id": "log_1793435205770_f511da0f",
+      "action": "seller_google_registered",
+      "performedBy": "Jordan",
+      "targetId": "usr_cc9afbe54225",
+      "targetName": "Jordan",
+      "details": "User signed in via Google: \"eviljordaann@gmail.com\" (Seller).",
+      "timestamp": "2026-10-31T08:26:45.961Z"
+    },
+    {
+      "id": "log_1793376491582_0cae4c67",
+      "action": "seller_onboarding_completed",
+      "performedBy": "Jordan",
+      "targetId": "sel_54792d2cb0fb",
+      "targetName": "Jordan luxe",
+      "details": "Completed store onboarding for \"Jordan luxe\". Automated seller verification queued for ~5 mins.",
+      "timestamp": "2026-10-30T16:08:11.711Z"
+    },
+    {
+      "id": "log_1793376372848_1a9571e1",
+      "action": "seller_google_registered",
+      "performedBy": "Jordan",
+      "targetId": "usr_ce34ce5bb5ad",
+      "targetName": "Jordan",
+      "details": "User signed in via Google: \"eviljordaann@gmail.com\" (Seller).",
+      "timestamp": "2026-10-30T16:06:12.962Z"
+    },
+    {
+      "id": "log_1793702937290_912e7c8b",
+      "action": "seller_onboarding_completed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "sel_bcd95e1ee5ce",
+      "targetName": "David Sling",
+      "details": "Completed store onboarding for \"David Sling\". Automated seller verification queued for ~5 mins.",
+      "timestamp": "2026-11-03T10:48:57.407Z"
+    },
+    {
+      "id": "log_1794388684995_267a8de4",
+      "action": "seller_google_registered",
+      "performedBy": "Nardo Silly",
+      "targetId": "usr_c78e89b74aa2",
+      "targetName": "Nardo Silly",
+      "details": "User signed in via Google: \"nardosilly444@gmail.com\" (Seller).",
+      "timestamp": "2026-11-11T09:18:05.197Z"
+    },
+    {
+      "id": "log_1794301020628_6a0ee548",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_88f5a038f2e5",
+      "targetName": "T-shirts for men",
+      "details": "Removed product \"T-shirts for men\" from marketplace",
+      "timestamp": "2026-11-10T08:57:00.641Z"
+    },
+    {
+      "id": "log_1794301018699_40ccf6fb",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_2f08ca7d2945",
+      "targetName": "Designer plain T shirt for men ( Black)",
+      "details": "Removed product \"Designer plain T shirt for men ( Black)\" from marketplace",
+      "timestamp": "2026-11-10T08:56:58.711Z"
+    },
+    {
+      "id": "log_1794301015207_04f2d0b6",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_dc6ec47c9be5",
+      "targetName": "Cooperate Shoe for men ",
+      "details": "Removed product \"Cooperate Shoe for men \" from marketplace",
+      "timestamp": "2026-11-10T08:56:55.219Z"
+    },
+    {
+      "id": "log_1794301013281_1c523926",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_0b55534710b4",
+      "targetName": "Black Cooperate loafers ",
+      "details": "Removed product \"Black Cooperate loafers \" from marketplace",
+      "timestamp": "2026-11-10T08:56:53.296Z"
+    },
+    {
+      "id": "log_1794300990248_d2dd1991",
+      "action": "product_removed",
+      "performedBy": "Jordan",
+      "targetId": "prod_e4b2dc2a34ec",
+      "targetName": "Shoe",
+      "details": "Removed product \"Shoe\" from marketplace",
+      "timestamp": "2026-11-10T08:56:30.374Z"
+    },
+    {
+      "id": "log_1794469682213_f632a117",
+      "action": "seller_google_registered",
+      "performedBy": "david",
+      "targetId": "usr_876a73b0a888",
+      "targetName": "david",
+      "details": "User signed in via Google: \"david@gmail.com\" (Seller).",
+      "timestamp": "2026-11-12T07:48:02.336Z"
+    },
+    {
+      "id": "log_1794411559845_f369584d",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_0b55534710b4",
+      "targetName": "Black Cooperate loafers ",
+      "details": "Permanently deleted product \"Black Cooperate loafers \" from marketplace",
+      "timestamp": "2026-11-11T15:39:19.856Z"
+    },
+    {
+      "id": "log_1794411557842_54080122",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_dc6ec47c9be5",
+      "targetName": "Cooperate Shoe for men ",
+      "details": "Permanently deleted product \"Cooperate Shoe for men \" from marketplace",
+      "timestamp": "2026-11-11T15:39:17.851Z"
+    },
+    {
+      "id": "log_1794411555621_5e0f8efe",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_88f5a038f2e5",
+      "targetName": "T-shirts for men",
+      "details": "Permanently deleted product \"T-shirts for men\" from marketplace",
+      "timestamp": "2026-11-11T15:39:15.630Z"
+    },
+    {
+      "id": "log_1794411553411_1e9f8208",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_2f08ca7d2945",
+      "targetName": "Designer plain T shirt for men ( Black)",
+      "details": "Permanently deleted product \"Designer plain T shirt for men ( Black)\" from marketplace",
+      "timestamp": "2026-11-11T15:39:13.542Z"
+    },
+    {
+      "id": "log_1794392480658_0402e2a2",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_2f08ca7d2945",
+      "targetName": "Designer plain T shirt for men ( Black)",
+      "details": "Permanently deleted product \"Designer plain T shirt for men ( Black)\" from marketplace",
+      "timestamp": "2026-11-11T10:21:20.676Z"
+    },
+    {
+      "id": "log_1794392478758_9e0c5b62",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_dc6ec47c9be5",
+      "targetName": "Cooperate Shoe for men ",
+      "details": "Permanently deleted product \"Cooperate Shoe for men \" from marketplace",
+      "timestamp": "2026-11-11T10:21:18.774Z"
+    },
+    {
+      "id": "log_1794392476856_574809fa",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_88f5a038f2e5",
+      "targetName": "T-shirts for men",
+      "details": "Permanently deleted product \"T-shirts for men\" from marketplace",
+      "timestamp": "2026-11-11T10:21:16.870Z"
+    },
+    {
+      "id": "log_1794392474680_20065aa3",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_0b55534710b4",
+      "targetName": "Black Cooperate loafers ",
+      "details": "Permanently deleted product \"Black Cooperate loafers \" from marketplace",
+      "timestamp": "2026-11-11T10:21:14.799Z"
+    },
+    {
+      "id": "log_1794392428517_5c814547",
+      "action": "product_removed",
+      "performedBy": "Jordan",
+      "targetId": "prod_e4b2dc2a34ec",
+      "targetName": "Shoe",
+      "details": "Permanently deleted product \"Shoe\" from marketplace",
+      "timestamp": "2026-11-11T10:20:28.639Z"
+    },
+    {
+      "id": "log_1794580152917_dbc840ac",
+      "action": "product_removed",
+      "performedBy": "David Antonio Nsofor-El-Yudo",
+      "targetId": "prod_441403dfec09",
+      "targetName": "E2E Permanent Delete Verification Item",
+      "details": "Permanently deleted product \"E2E Permanent Delete Verification Item\" from marketplace",
+      "timestamp": "2026-11-13T14:29:12.930Z"
+    },
+    {
+      "id": "log_1794596567129_49b99b54",
+      "action": "seller_google_registered",
+      "performedBy": "Errling",
+      "targetId": "usr_4bc64ea06dac",
+      "targetName": "Errling",
+      "details": "User signed in via Google: \"errling988@gmail.com\" (Seller).",
+      "timestamp": "2026-11-13T19:02:47.240Z"
+    },
+    {
+      "id": "log_1794581547082_6cc10e3e",
+      "action": "deleted_account_login_rejected",
+      "performedBy": "Security Guard",
+      "targetId": "106026926743865866113",
+      "targetName": "nardosilly444@gmail.com",
+      "details": "Blocked sign-in attempt by permanently deleted account \"nardosilly444@gmail.com\".",
+      "timestamp": "2026-11-13T14:52:27.128Z"
+    },
+    {
+      "id": "log_1794581516272_d5f80334",
+      "action": "user_deleted",
+      "performedBy": "antonioelyudo@gmail.com",
+      "targetId": "usr_92be2000a62e",
+      "targetName": "seller.lagos@gmail.com",
+      "details": "Permanently deleted account \"seller.lagos@gmail.com\" (Lagos Leather Crafts) and all associated store/product records.",
+      "timestamp": "2026-11-13T14:51:56.283Z"
+    },
+    {
+      "id": "log_1794581511478_424a71cb",
+      "action": "user_deleted",
+      "performedBy": "antonioelyudo@gmail.com",
+      "targetId": "usr_c78e89b74aa2",
+      "targetName": "nardosilly444@gmail.com",
+      "details": "Permanently deleted account \"nardosilly444@gmail.com\" (nardosilly444) and all associated store/product records.",
+      "timestamp": "2026-11-13T14:51:51.491Z"
+    },
+    {
+      "id": "log_1794581481746_7e9a8e81",
+      "action": "user_deleted",
+      "performedBy": "antonioelyudo@gmail.com",
+      "targetId": "usr_876a73b0a888",
+      "targetName": "david@gmail.com",
+      "details": "Permanently deleted account \"david@gmail.com\" (david) and all associated store/product records.",
+      "timestamp": "2026-11-13T14:51:21.760Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev_54d073406762",
+      "sellerId": "sel_54792d2cb0fb",
+      "orderCode": "ORD-810822",
+      "customerName": "Errlin",
+      "customerEmail": "errling988@gmail.com",
+      "rating": 5,
+      "communicationRating": 2,
+      "serviceRating": 2,
+      "accuracyRating": 3,
+      "comment": "Store not bad",
+      "isVerifiedPurchase": false,
+      "verificationStatus": "pending_merchant_confirmation",
+      "isReported": false,
+      "moderationStatus": "published",
+      "createdAt": "2026-11-05T10:11:00.288Z",
+      "updatedAt": "2026-11-05T10:11:00.288Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord_51507a6d8de8",
+      "orderCode": "ORD-810822",
+      "sellerId": "sel_54792d2cb0fb",
+      "customerName": "Valued Customer",
+      "items": [
+        {
+          "productId": "prod_e4b2dc2a34ec",
+          "name": "Shoe",
+          "price": 700000,
+          "quantity": 2
+        }
+      ],
+      "totalAmount": 1400000,
+      "status": "pending",
+      "createdAt": "2026-11-05T10:09:26.749Z"
+    }
+  ],
+  "reports": [],
+  "events": [],
+  "bannedIdentities": [],
+  "deletedProductIds": [
+    "prod_694ab40a8702",
+    "prod_0b55534710b4",
+    "prod_dc6ec47c9be5",
+    "prod_88f5a038f2e5",
+    "prod_2f08ca7d2945",
+    "prod_e4b2dc2a34ec"
+  ],
+  "deletedAccountBlocks": [
+    {
+      "id": "del_cab638137093",
+      "email": "david@gmail.com",
+      "googleId": "g_1794469681459",
+      "deletedBy": "antonioelyudo@gmail.com",
+      "deletedAt": "2026-11-13T14:51:21.521Z"
+    },
+    {
+      "id": "del_28714ff2604e",
+      "email": "nardosilly444@gmail.com",
+      "googleId": "g_1794469648634",
+      "deletedBy": "antonioelyudo@gmail.com",
+      "deletedAt": "2026-11-13T14:51:51.213Z"
+    },
+    {
+      "id": "del_a77373d6efe5",
+      "email": "seller.lagos@gmail.com",
+      "googleId": "google_seller_lagos_02",
+      "deletedBy": "antonioelyudo@gmail.com",
+      "deletedAt": "2026-11-13T14:51:56.025Z"
+    }
+  ],
+  "advertisements": [
+    {
+      "id": "ad_a0bd84e46cf1",
+      "title": "Tecno spark 40 case",
+      "description": "Tecno spark 40 case blue color",
+      "advertiserName": "David Sling",
+      "imageUrl": "/uploads/prod_1794581780240_681734_7f69bb3c.png",
+      "destinationUrl": "https://wa.me/2349132547974",
+      "placement": "homepage_feed",
+      "status": "paused",
+      "startDate": "2026-11-13T14:56:00.000Z",
+      "endDate": "2026-11-20T14:56:00.000Z",
+      "createdBy": "antonioelyudo@gmail.com",
+      "createdAt": "2026-11-13T14:57:31.917Z",
+      "updatedAt": "2026-11-13T20:01:00.578Z"
+    },
+    {
+      "id": "ad_6fb0d1c21a66",
+      "title": "Black Designer Shirt For Men",
+      "description": "Black Designer Shirt For men \nOriginal and quality fabric and design",
+      "advertiserName": "David Sling",
+      "imageUrl": "/uploads/prod_1794581588349_687588_4657f3cd.png",
+      "destinationUrl": "https://wa.me/9132547974",
+      "placement": "homepage_feed",
+      "status": "published",
+      "startDate": "2026-11-13T14:55:00.000Z",
+      "endDate": "2026-11-20T14:52:00.000Z",
+      "createdBy": "antonioelyudo@gmail.com",
+      "createdAt": "2026-11-13T14:55:00.212Z",
+      "updatedAt": "2026-11-13T14:55:00.212Z"
+    }
+  ],
+  "siteVisits": [
+    {
+      "id": "vis_1794581232353_1465813b",
+      "visitorId": "vis_verify_1794581232246",
+      "sessionId": "ses_verify_1794581232246",
+      "path": "/products",
+      "createdAt": "2026-11-13T14:47:12.353Z"
+    },
+    {
+      "id": "vis_1794581232271_1fc5f4d3",
+      "visitorId": "vis_verify_1794581232246",
+      "sessionId": "ses_verify_1794581232246",
+      "path": "/",
+      "createdAt": "2026-11-13T14:47:12.271Z"
+    }
+  ]
+}

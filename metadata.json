@@ -1,0 +1,6 @@
+{
+  "name": "MarketHub - Multi-Vendor Marketplace with WhatsApp Checkout",
+  "description": "A full-stack multi-vendor e-commerce marketplace featuring guest shopping, multi-seller cart aggregation, direct WhatsApp click-to-chat checkout, seller portals, and comprehensive admin controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
