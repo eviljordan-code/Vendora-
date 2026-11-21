@@ -1,60 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import {
-  MapPin,
-  ChevronDown,
   Search,
   X,
-  RotateCcw,
   Star,
-  Store,
   ShieldCheck,
   ArrowRight,
-  Sparkles,
-  Footprints,
-  Briefcase,
-  Watch,
-  Smartphone,
-  Shirt,
-  Home,
-  Layers,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { api } from '../services/api';
 import { Product, Category, Seller } from '../types';
 import { ProductCard } from '../components/products/ProductCard';
 import { useNavigation } from '../context/NavigationContext';
 import { useLocation } from '../context/LocationContext';
-import { preferencesStorage } from '../utils/preferences';
 import { SponsoredAdBanner } from '../components/common/SponsoredAdBanner';
-
-// Real product photographs representing each actual category
-import photoFootwear from '../assets/images/product_sneakers_leather_1793290988558.jpg';
-import photoBags from '../assets/images/product_backpack_canvas_1793290989072.jpg';
-import photoWatches from '../assets/images/product_wristwatch_gold_1793290989305.jpg';
-import photoTech from '../assets/images/category_phones_thumb_1794385879307.jpg';
-import photoFashion from '../assets/images/prod_tshirt_1793870601616.jpg';
-import photoHome from '../assets/images/category_homedecor_thumb_1794387965868.jpg';
-
-// Helper to resolve realistic product photographs for database categories
-const getCategoryProductPhoto = (category: Category): string => {
-  if (category.imageUrl) return category.imageUrl;
-  const s = (category.slug + ' ' + category.name).toLowerCase();
-  if (s.includes('shoe') || s.includes('footwear')) return photoFootwear;
-  if (s.includes('bag') || s.includes('luggage') || s.includes('backpack') || s.includes('tote')) return photoBags;
-  if (s.includes('watch') || s.includes('jewelry') || s.includes('jewel') || s.includes('timepiece')) return photoWatches;
-  if (s.includes('tech') || s.includes('phone') || s.includes('mobile') || s.includes('gadget') || s.includes('electronic')) return photoTech;
-  if (s.includes('fashion') || s.includes('apparel') || s.includes('cloth') || s.includes('wear')) return photoFashion;
-  if (s.includes('home') || s.includes('living') || s.includes('decor') || s.includes('ceramic') || s.includes('furniture')) return photoHome;
-  return photoFashion;
-};
+import { StoreAvatar } from '@/src/components/StoreAvatar';
+import { Card } from '@/src/components/ui/card';
+import { Skeleton } from '@/src/components/ui/skeleton';
+import { getCategoryProductPhoto } from '../utils/categoryImages';
 
 export const HomePage: React.FC = () => {
   const { navigate } = useNavigation();
-  const { location, openLocationModal, clearLocation } = useLocation();
+  const { location } = useLocation();
 
-  // Search input on the homepage
   const [searchInput, setSearchInput] = useState('');
-
-  // Data states directly fetched from the backend database
   const [quickDealProducts, setQuickDealProducts] = useState<Product[]>([]);
   const [trendingProducts, setTrendingProducts] = useState<Product[]>([]);
   const [recentlyAddedProducts, setRecentlyAddedProducts] = useState<Product[]>([]);
@@ -62,34 +30,23 @@ export const HomePage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Sync preference updates
   useEffect(() => {
-    const handlePrefUpdate = () => {
-      // preferences listener
-    };
+    const handlePrefUpdate = () => {};
     window.addEventListener('markethub_preferences_updated', handlePrefUpdate);
     return () => window.removeEventListener('markethub_preferences_updated', handlePrefUpdate);
   }, []);
 
-  // Fetch initial Homepage data from existing database APIs
   useEffect(() => {
     async function loadData() {
       setIsLoading(true);
       try {
-        const [
-          featRes,
-          catRes,
-          trendRes,
-          recentRes,
-          sellersRes,
-        ] = await Promise.all([
+        const [featRes, catRes, trendRes, recentRes, sellersRes] = await Promise.all([
           api.getProducts({
             featured: true,
             limit: 8,
             state: location?.state || undefined,
             city: location?.city || undefined,
           }),
-          // Single source of truth: fetch database categories
           api.getCategories(),
           api.getTrendingProducts(6).catch(() => ({ products: [] })),
           api.getRecentlyAddedProducts(6).catch(() => ({ products: [] })),
@@ -97,7 +54,6 @@ export const HomePage: React.FC = () => {
         ]);
 
         setQuickDealProducts(featRes.products || []);
-        // Synchronized with main Categories page
         setCategories(catRes || []);
         setTrendingProducts(trendRes.products || []);
         setRecentlyAddedProducts(recentRes.products || []);
@@ -110,7 +66,6 @@ export const HomePage: React.FC = () => {
     }
     loadData();
 
-    // Listen for permanent product deletion events across the app
     const handleProductDeleted = (e: any) => {
       const deletedId = e.detail?.id;
       if (deletedId) {
@@ -125,7 +80,6 @@ export const HomePage: React.FC = () => {
     };
   }, [location]);
 
-  // Handle search submit from the search bar
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchInput.trim()) {
@@ -136,316 +90,274 @@ export const HomePage: React.FC = () => {
     }
   };
 
-  const displayLocation = location
-    ? (location.city ? `${location.city}, ${location.state}` : (location.state || location.country || 'Nigeria'))
-    : 'Lagos, Nigeria';
-
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 sm:py-5 space-y-6">
-      {/* ============================================================== */}
-      {/* 1. LOCATION SELECTOR                                           */}
-      {/* ============================================================== */}
-      <section className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={openLocationModal}
-          className="inline-flex items-center gap-1.5 text-stone-700 hover:text-stone-950 transition-colors cursor-pointer group"
-          title="Change shopping location"
-        >
-          <MapPin className="w-4 h-4 text-stone-500 group-hover:text-amber-600 transition-colors shrink-0" />
-          <span className="text-sm font-semibold text-stone-800 group-hover:text-stone-950">
-            {displayLocation}
-          </span>
-          <ChevronDown className="w-3.5 h-3.5 text-stone-400 group-hover:text-stone-700 transition-transform group-hover:translate-y-0.5" />
-        </button>
-
-        {location && (
-          <button
-            type="button"
-            onClick={clearLocation}
-            className="text-[11px] font-semibold text-stone-400 hover:text-stone-700 flex items-center gap-1 cursor-pointer"
-            title="Reset location filter"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>Reset</span>
-          </button>
-        )}
-      </section>
-
-      {/* ============================================================== */}
-      {/* 2. SEARCH BAR                                                  */}
-      {/* ============================================================== */}
-      <section>
-        <form onSubmit={handleSearchSubmit} className="relative">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-6 sm:pb-10 space-y-8 sm:space-y-10">
+      {/* TOP SEARCH BAR */}
+      <section aria-label="Marketplace Search">
+        <form onSubmit={handleSearchSubmit} className="max-w-3xl mx-auto">
           <div className="relative flex items-center">
-            <Search className="w-4 h-4 text-stone-400 absolute left-4 pointer-events-none shrink-0" />
+            <Search className="w-4 h-4 text-[#8E929E] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search here"
-              className="w-full pl-11 pr-10 py-3 text-sm bg-stone-100 hover:bg-stone-100/90 focus:bg-white border border-transparent focus:border-stone-300 rounded-2xl transition-all text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              placeholder="Search products, brands, or stores..."
+              className="w-full h-12 pl-11 pr-28 text-sm bg-white border border-[#E5E4DF] focus:border-[#0B6B50] rounded-2xl text-[#141519] placeholder-[#8E929E] shadow-[0_1px_3px_rgba(20,21,25,0.04)] focus:outline-none focus:ring-2 focus:ring-[#0B6B50]/15 transition-all"
             />
             {searchInput && (
               <button
                 type="button"
                 onClick={() => setSearchInput('')}
-                className="absolute right-3.5 text-stone-400 hover:text-stone-700 cursor-pointer p-1"
+                className="absolute right-[4.75rem] top-1/2 -translate-y-1/2 text-[#8E929E] hover:text-[#141519] p-1"
                 aria-label="Clear search"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             )}
+            <button
+              type="submit"
+              aria-label="Search marketplace"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 px-3.5 rounded-xl bg-[#0B6B50] hover:bg-[#095741] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Search
+            </button>
           </div>
         </form>
       </section>
 
-      {/* Sponsored Advertisement (Homepage Top Placement) */}
+      {/* SPONSORED TOP BANNER */}
       <SponsoredAdBanner placement="homepage_banner" />
 
-      {/* ============================================================== */}
-      {/* 3. SYNCHRONIZED CATEGORY SECTION (Single Source of Truth)      */}
-      {/* ============================================================== */}
-      <section className="space-y-3">
+      {/* DEPARTMENTS / CATEGORIES GRID */}
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base sm:text-lg font-black text-stone-900 tracking-tight">
-            Category
-          </h2>
+          <div>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#141519] tracking-tight">
+              Shop by Department
+            </h2>
+            <p className="text-xs sm:text-sm text-[#575B66] mt-0.5">
+              Browse curated categories across independent merchant storefronts
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => navigate('/categories')}
-            className="text-xs sm:text-sm font-bold text-amber-500 hover:text-amber-600 hover:underline cursor-pointer transition-colors"
+            className="text-xs sm:text-sm font-semibold text-[#0B6B50] hover:underline inline-flex items-center gap-1 shrink-0"
           >
-            See All
+            <span>See All</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Database-Driven Categories matching the main Categories page */}
         {isLoading ? (
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="aspect-square bg-stone-100 rounded-2xl animate-pulse" />
+              <Skeleton key={i} className="aspect-square rounded-2xl" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-4">
             {categories.map((cat) => (
-              <div
+              <motion.button
                 key={cat.id}
+                type="button"
+                whileHover={{ y: -2 }}
+                transition={{ duration: 0.15 }}
                 onClick={() => navigate(`/categories/${cat.slug}`)}
-                className="flex flex-col items-center gap-2 group cursor-pointer text-center"
-                title={`Browse ${cat.name}`}
+                className="flex flex-col items-center gap-2.5 group text-center"
               >
-                <div className="w-full aspect-square bg-[#f5f5f7] rounded-2xl p-2 sm:p-2.5 flex items-center justify-center border border-stone-200/60 group-hover:border-amber-400 transition-all shadow-2xs group-hover:scale-104 overflow-hidden">
+                <div className="w-full aspect-square bg-white rounded-2xl p-2 border border-[#E5E4DF] group-hover:border-[#0B6B50] transition-colors overflow-hidden shadow-2xs">
                   <img
                     src={getCategoryProductPhoto(cat)}
                     alt={cat.name}
-                    className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-108"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center rounded-xl transition-transform duration-300 group-hover:scale-105"
                     loading="lazy"
                   />
                 </div>
-                <span className="text-[11px] sm:text-xs font-bold text-stone-800 group-hover:text-amber-600 transition-colors line-clamp-1 w-full">
+                <span className="text-xs font-semibold text-[#141519] group-hover:text-[#0B6B50] transition-colors line-clamp-1 w-full">
                   {cat.name}
                 </span>
-              </div>
+              </motion.button>
             ))}
           </div>
         )}
       </section>
 
-      {/* ============================================================== */}
-      {/* 4. QUICK DEAL SECTION (Strict 2-Col Mobile / 4-Col Desktop)     */}
-      {/* ============================================================== */}
-      <section className="space-y-3 pt-1">
+      {/* FEATURED COLLECTION */}
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base sm:text-lg font-black text-stone-900 tracking-tight">
-            Quick Deal
-          </h2>
+          <div>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#141519] tracking-tight">
+              Featured Highlights
+            </h2>
+            <p className="text-xs sm:text-sm text-[#575B66] mt-0.5">
+              Hand-selected pieces ready for direct WhatsApp ordering
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => navigate('/products?deals=true')}
-            className="text-xs sm:text-sm font-bold text-amber-500 hover:text-amber-600 hover:underline cursor-pointer transition-colors"
+            className="text-xs sm:text-sm font-semibold text-[#0B6B50] hover:underline inline-flex items-center gap-1 shrink-0"
           >
-            See All
+            <span>View All</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
             {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="aspect-square bg-stone-100 rounded-3xl animate-pulse"
-              />
+              <Skeleton key={i} className="h-72 rounded-2xl" />
             ))}
           </div>
         ) : quickDealProducts.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
             {quickDealProducts.slice(0, 4).map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                variant="quick-deal"
-              />
+              <ProductCard key={product.id} product={product} variant="quick-deal" />
             ))}
           </div>
         ) : (
-          <div className="p-8 text-center bg-stone-50 rounded-2xl border border-stone-200">
-            <p className="text-xs text-stone-500">
-              No deals found for this location. Tap location above to view nationwide items.
+          <Card className="p-8 text-center">
+            <p className="text-xs sm:text-sm text-[#575B66]">
+              No featured items found in this location. Tap your location filter to explore nationwide listings.
             </p>
-          </div>
+          </Card>
         )}
       </section>
 
-      {/* ============================================================== */}
-      {/* 5. TRENDING SECTION                                            */}
-      {/* ============================================================== */}
+      {/* SPONSORED FEED PLACEMENT */}
       <SponsoredAdBanner placement="homepage_feed" />
+
+      {/* TRENDING PRODUCTS */}
       {trendingProducts.length > 0 && (
-        <section className="space-y-3 pt-2">
+        <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-black text-stone-900 tracking-tight">
-              Trending Products
-            </h2>
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-[#141519] tracking-tight">
+                Trending Across Stores
+              </h2>
+              <p className="text-xs sm:text-sm text-[#575B66] mt-0.5">
+                Popular items shoppers are exploring this week
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => navigate('/products')}
-              className="text-xs sm:text-sm font-bold text-amber-500 hover:text-amber-600 hover:underline cursor-pointer transition-colors"
+              className="text-xs sm:text-sm font-semibold text-[#0B6B50] hover:underline inline-flex items-center gap-1 shrink-0"
             >
-              See All
+              <span>See All</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
             {trendingProducts.slice(0, 4).map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                variant="quick-deal"
-              />
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
       )}
 
-      {/* ============================================================== */}
-      {/* 6. RECENTLY ADDED SECTION                                      */}
-      {/* ============================================================== */}
+      {/* RECENTLY ADDED */}
       {recentlyAddedProducts.length > 0 && (
-        <section className="space-y-3 pt-2">
+        <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-black text-stone-900 tracking-tight">
-              Recently Added
-            </h2>
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-[#141519] tracking-tight">
+                Recently Listed
+              </h2>
+              <p className="text-xs sm:text-sm text-[#575B66] mt-0.5">
+                Fresh arrivals uploaded by independent merchants
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => navigate('/products')}
-              className="text-xs sm:text-sm font-bold text-amber-500 hover:text-amber-600 hover:underline cursor-pointer transition-colors"
+              className="text-xs sm:text-sm font-semibold text-[#0B6B50] hover:underline inline-flex items-center gap-1 shrink-0"
             >
-              See All
+              <span>See All</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
             {recentlyAddedProducts.slice(0, 4).map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                variant="quick-deal"
-              />
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
       )}
 
-      {/* ============================================================== */}
-      {/* 7. FEATURED MERCHANTS SECTION                                  */}
-      {/* ============================================================== */}
+      {/* FEATURED MERCHANTS */}
       {featuredSellers.length > 0 && (
-        <section className="space-y-3 pt-2">
+        <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-black text-stone-900 tracking-tight">
-              Featured Merchants
-            </h2>
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-[#141519] tracking-tight">
+                Featured Merchant Storefronts
+              </h2>
+              <p className="text-xs sm:text-sm text-[#575B66] mt-0.5">
+                Approved sellers across Nigeria with verified WhatsApp fulfillment
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => navigate('/shops')}
-              className="text-xs sm:text-sm font-bold text-amber-500 hover:text-amber-600 hover:underline cursor-pointer transition-colors"
+              className="text-xs sm:text-sm font-semibold text-[#0B6B50] hover:underline inline-flex items-center gap-1 shrink-0"
             >
-              See All
+              <span>Directory</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {featuredSellers.slice(0, 3).map((s) => (
-              <div
+              <motion.div
                 key={s.id}
+                whileHover={{ y: -2 }}
+                transition={{ duration: 0.15 }}
                 onClick={() => navigate(`/shops/${s.slug}`)}
-                className="p-4 bg-white rounded-2xl border border-stone-200/90 hover:border-amber-400 hover:shadow-xs transition-all cursor-pointer group flex items-center justify-between"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-stone-100 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden border border-stone-200">
-                    {s.logoUrl ? (
-                      <img
-                        src={s.logoUrl}
-                        alt={s.shopName}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Store className="w-5 h-5 text-stone-600" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <h3 className="text-xs sm:text-sm font-bold text-stone-900 truncate group-hover:text-amber-600">
-                        {s.shopName}
-                      </h3>
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <Card className="p-5 hover:border-[#0B6B50] hover:shadow-md transition-all cursor-pointer group flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <StoreAvatar
+                      src={s.logoUrl}
+                      alt={s.shopName}
+                      className="w-12 h-12 rounded-xl bg-[#F2F1ED] flex items-center justify-center shrink-0 overflow-hidden border border-[#E5E4DF]"
+                      iconClassName="w-5 h-5 text-[#575B66]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="font-display text-sm font-bold text-[#141519] truncate group-hover:text-[#0B6B50]">
+                          {s.shopName}
+                        </h3>
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#0B6B50] shrink-0" />
+                      </div>
+                      {s.averageRating && s.totalReviews && s.totalReviews > 0 ? (
+                        <div className="flex items-center gap-1.5 text-xs text-[#575B66] mt-0.5">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                          <span className="font-bold text-[#141519] tabular-nums">
+                            {s.averageRating.toFixed(1)}
+                          </span>
+                          <span>
+                            ({s.totalReviews}) · {s.city || 'Nigeria'}
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-[#575B66] mt-0.5 truncate">
+                          {s.city ? `${s.city}, ${s.state || 'Nigeria'}` : 'Verified Merchant'}
+                        </p>
+                      )}
                     </div>
-                    {s.averageRating && s.totalReviews && s.totalReviews > 0 ? (
-                      <div className="flex items-center gap-1 text-[11px] text-amber-500 font-semibold mt-0.5">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                        <span>{s.averageRating.toFixed(1)}</span>
-                        <span className="text-stone-400 font-normal">
-                          ({s.totalReviews}) · {s.city || 'Nigeria'}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="text-[11px] text-stone-500 mt-0.5 truncate">
-                        {s.city ? `${s.city}, ${s.state || 'Nigeria'}` : 'Verified Merchant'}
-                      </div>
-                    )}
                   </div>
-                </div>
-
-                <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-stone-900 group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
-              </div>
+                  <ArrowRight className="w-4 h-4 text-[#8E929E] group-hover:text-[#0B6B50] group-hover:translate-x-0.5 transition-all shrink-0" />
+                </Card>
+              </motion.div>
             ))}
           </div>
         </section>
       )}
-
-      {/* ============================================================== */}
-      {/* 8. CLEAN TRUST & FAQ FOOTER STRIP                             */}
-      {/* ============================================================== */}
-      <section className="pt-2 pb-6">
-        <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200/70 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-stone-600 font-medium">
-            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
-            <span>Direct WhatsApp order · Zero customer registration</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/faq')}
-            className="font-bold text-stone-900 hover:text-amber-600 flex items-center gap-1 cursor-pointer transition-colors shrink-0 ml-2"
-          >
-            <span>FAQ</span>
-            <ArrowRight className="w-3 h-3" />
-          </button>
-        </div>
-      </section>
     </div>
   );
 };

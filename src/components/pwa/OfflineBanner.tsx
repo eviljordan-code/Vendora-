@@ -1,6 +1,7 @@
 import React from 'react';
 import { WifiOff, RefreshCw } from 'lucide-react';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { Button } from '@/src/components/ui/button';
 
 export const OfflineBanner: React.FC = () => {
   const { isOnline, isChecking, recheckConnection } = useOnlineStatus();
@@ -17,19 +18,21 @@ export const OfflineBanner: React.FC = () => {
         <div className="flex items-start sm:items-center gap-2">
           <WifiOff className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
           <span className="leading-snug">
-            <strong>You&apos;re offline.</strong> Cached app interface resources remain available, while live marketplace products, vendor updates, authentication, and WhatsApp checkout require an internet connection.
+            <strong>You&apos;re offline.</strong> Cached interface views remain available; live products, vendor updates, authentication, and WhatsApp checkout require an internet connection.
           </span>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           disabled={isChecking}
           onClick={recheckConnection}
-          className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+          className="h-8 bg-amber-100 border-amber-300 text-amber-950 hover:bg-amber-200 self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
-          <span>{isChecking ? 'Checking...' : 'Retry Connection'}</span>
-        </button>
+          <span>{isChecking ? 'Checking...' : 'Retry'}</span>
+        </Button>
       </div>
     </div>
   );

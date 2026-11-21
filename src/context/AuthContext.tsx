@@ -112,8 +112,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
           authStorage.setToken(res.token);
           updateCurrentUser(res.user, res.seller || null);
-        } catch (err) {
-          console.error('Failed to sync Supabase Google user with Vendora backend:', err);
+        } catch (err: any) {
+          console.warn('Supabase Google session rejected by backend:', err?.message || err);
+          await signOutSupabase().catch(() => {});
+          updateCurrentUser(null, null);
         }
       } else if (event === 'SIGNED_OUT') {
         updateCurrentUser(null, null);

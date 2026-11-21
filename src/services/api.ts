@@ -20,6 +20,10 @@ import {
   Advertisement,
   AdvertisementPlacement,
   BannedIdentity,
+  SupportAttachment,
+  SupportChatResponse,
+  SupportComplaintCategory,
+  SupportComplaintRecord,
 } from '../types';
 
 const TOKEN_KEY = 'markethub_auth_token';
@@ -81,7 +85,11 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    const httpErr = new Error(data?.error || `HTTP error ${res.status}`);
+    const fallbackMessage =
+      res.status === 403
+        ? 'Access denied by server or gateway. Please sign in with an authorized Google account.'
+        : `Request failed (HTTP ${res.status})`;
+    const httpErr = new Error(data?.error || fallbackMessage);
     (httpErr as Error & { status?: number }).status = res.status;
     throw httpErr;
   }
@@ -255,6 +263,43 @@ export const api = {
     request<Seller>('/api/seller/profile', {
       method: 'PUT',
       body: JSON.stringify(updates),
+    }),
+  uploadStorePicture: async (file: File, previousUrl?: string) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    if (previousUrl) {
+      formData.append('previousUrl', previousUrl);
+    }
+
+    const token = authStorage.getToken();
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch('/api/seller/store-picture', {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ error: 'Upload failed' }));
+      throw new Error(err.error || 'Failed to upload store profile picture');
+    }
+
+    return response.json() as Promise<{
+      success: boolean;
+      logoUrl: string;
+      storageProvider: 'supabase' | 'cloudsql';
+      seller: Seller | null;
+      message: string;
+    }>;
+  },
+  removeStorePicture: (url?: string) =>
+    request<{ success: boolean; seller: Seller | null; message: string }>('/api/seller/store-picture', {
+      method: 'DELETE',
+      body: JSON.stringify({ url }),
     }),
   getSellerProducts: () => request<{ products: Product[]; total: number }>('/api/seller/products'),
   createProduct: (data: Partial<Product>) =>
@@ -573,4 +618,85 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ isFeatured }),
     }),
+
+  // AI Customer Support & Complaint Escalation
+  supportChat: (data: {
+    message: string;
+    conversationId?: string;
+    guestSessionToken?: string;
+  }) =>
+    request<SupportChatResponse>('/api/support/chat', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  uploadSupportAttachment: async (file: File) => {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const token = authStorage.getToken();
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch('/api/support/upload', {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ error: 'Upload failed' }));
+      throw new Error(err.error || 'Failed to upload screenshot');
+    }
+
+    return response.json() as Promise<{
+      success: boolean;
+      attachment: SupportAttachment;
+    }>;
+  },
+
+  submitSupportComplaint: (data: {
+    reporterName?: string;
+    contactEmail?: string;
+    category: SupportComplaintCategory;
+    description: string;
+    productReference?: string;
+    vendorReference?: string;
+    attachmentUrls?: SupportAttachment[];
+    conversationId?: string;
+    guestSessionToken?: string;
+    website?: string;
+  }) =>
+    request<{
+      success: boolean;
+      message: string;
+      complaint: {
+        id: string;
+        referenceNumber: string;
+        userType: 'guest_customer' | 'authenticated_vendor';
+        vendorShopName?: string | null;
+        category: SupportComplaintCategory;
+        status: string;
+        emailDeliveryStatus: 'pending' | 'delivered' | 'failed';
+        createdAt: string;
+      };
+    }>('/api/support/complaints', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  retrySupportComplaintEmail: (referenceNumber: string, conversationId?: string) =>
+    request<{
+      success: boolean;
+      emailDeliveryStatus: 'pending' | 'delivered' | 'failed';
+      message: string;
+    }>(`/api/support/complaints/${encodeURIComponent(referenceNumber)}/retry-email`, {
+      method: 'POST',
+      body: JSON.stringify({ conversationId }),
+    }),
+
+  getMySupportComplaints: () =>
+    request<{ complaints: SupportComplaintRecord[] }>('/api/support/my-complaints'),
 };

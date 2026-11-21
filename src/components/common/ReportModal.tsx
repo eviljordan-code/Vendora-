@@ -1,7 +1,19 @@
 import React, { useState } from 'react';
-import { X, ShieldAlert, CheckCircle2, AlertTriangle, Send } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, AlertTriangle, Send } from 'lucide-react';
+import { toast } from 'sonner';
 import { api } from '../../services/api';
 import { ReportReason, ReportType } from '../../types';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/src/components/ui/dialog';
+import { Button } from '@/src/components/ui/button';
+import { Input } from '@/src/components/ui/input';
+import { Textarea } from '@/src/components/ui/textarea';
+import { Label } from '@/src/components/ui/label';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -38,14 +50,12 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!reporterName.trim() || !reporterEmail.trim()) {
-      setError('Please provide your name and email so our admin team can follow up.');
+      setError('Please provide your name and email so our team can follow up.');
       return;
     }
 
@@ -62,6 +72,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         details: details.trim(),
       });
       setIsSuccess(true);
+      toast.success('Report submitted to platform review');
     } catch (err: any) {
       setError(err.message || 'Failed to submit report. Please try again.');
     } finally {
@@ -77,78 +88,54 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs transition-opacity"
-        onClick={handleClose}
-        aria-hidden="true"
-      />
-
-      {/* Modal Dialog */}
-      <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-stone-100 bg-stone-50/60">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+      <DialogContent className="max-w-md p-0 overflow-hidden">
+        <DialogHeader className="p-5 border-b border-[#E5E4DF] bg-[#F8F8F6] pr-12">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
               <ShieldAlert className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-stone-900">
+            <div className="min-w-0">
+              <DialogTitle className="text-sm sm:text-base">
                 Report {reportType === 'product' ? 'Product Listing' : 'Merchant Store'}
-              </h3>
-              <p className="text-[11px] text-stone-500 truncate max-w-[220px]">
-                {targetName}
-              </p>
+              </DialogTitle>
+              <DialogDescription className="truncate text-xs">{targetName}</DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        </DialogHeader>
 
-        {/* Content */}
         {isSuccess ? (
-          <div className="p-8 text-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+          <div className="p-7 text-center space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-[#EBF7F2] text-[#0B6B50] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <div>
-              <h4 className="text-base font-bold text-stone-900">Report Submitted</h4>
-              <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">
-                Thank you for helping keep our marketplace safe. Our moderation team has received your report regarding{' '}
-                <span className="font-semibold text-stone-900">{targetName}</span> and will review it promptly.
+            <div className="space-y-1.5">
+              <h4 className="font-display text-base font-bold text-[#141519]">Report Submitted</h4>
+              <p className="text-xs sm:text-sm text-[#575B66] leading-relaxed">
+                Thank you for helping keep Vendora trustworthy. Our moderation team has received your report regarding{' '}
+                <strong className="text-[#141519]">{targetName}</strong>.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="w-full py-2.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
-            >
+            <Button type="button" onClick={handleClose} className="w-full">
               Done
-            </button>
+            </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             {error && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-rose-700 text-xs">
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-rose-800 text-xs">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
-            <div>
-              <label className="block text-xs font-bold text-stone-800 mb-1.5">
-                Reason for reporting
-              </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="report-reason">Reason for reporting</Label>
               <select
+                id="report-reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value as ReportReason)}
-                className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-400 text-stone-900 cursor-pointer"
+                className="flex h-10 w-full rounded-xl border border-[#E5E4DF] bg-[#F8F8F6] px-3.5 py-2 text-xs sm:text-sm text-[#141519] focus:bg-white focus:border-[#0B6B50] focus:outline-none focus:ring-2 focus:ring-[#0B6B50]/15"
               >
                 {REPORT_REASONS.map((r) => (
                   <option key={r.value} value={r.value}>
@@ -158,78 +145,58 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-stone-800 mb-1.5">
-                Additional Details (Optional)
-              </label>
-              <textarea
+            <div className="space-y-1.5">
+              <Label htmlFor="report-details">Additional Details (Optional)</Label>
+              <Textarea
+                id="report-details"
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 rows={3}
-                placeholder="Explain what is suspicious or inappropriate..."
-                className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-400 text-stone-900 placeholder-stone-400"
+                placeholder="Explain what seems misleading, unsafe, or policy-violating..."
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-bold text-stone-700 mb-1">
-                  Your Name *
-                </label>
-                <input
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="reporter-name">Your Name *</Label>
+                <Input
+                  id="reporter-name"
                   type="text"
                   required
                   value={reporterName}
                   onChange={(e) => setReporterName(e.target.value)}
                   placeholder="e.g. Samuel"
-                  className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-400 text-stone-900"
                 />
               </div>
-              <div>
-                <label className="block text-[11px] font-bold text-stone-700 mb-1">
-                  Your Email *
-                </label>
-                <input
+              <div className="space-y-1.5">
+                <Label htmlFor="reporter-email">Your Email *</Label>
+                <Input
+                  id="reporter-email"
                   type="email"
                   required
                   value={reporterEmail}
                   onChange={(e) => setReporterEmail(e.target.value)}
-                  placeholder="samuel@gmail.com"
-                  className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-400 text-stone-900"
+                  placeholder="samuel@example.com"
                 />
               </div>
             </div>
 
-            <p className="text-[10px] text-stone-400 leading-tight">
-              Reports are confidential and reviewed directly by our platform administrator. False reports are strictly monitored.
+            <p className="text-[11px] text-[#575B66] leading-relaxed">
+              Reports are confidential and reviewed directly by our platform administrator.
             </p>
 
-            <div className="pt-2 flex items-center justify-end gap-2 border-t border-stone-100">
-              <button
-                type="button"
-                onClick={handleClose}
-                className="px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl transition-colors cursor-pointer"
-              >
+            <div className="pt-3 flex items-center justify-end gap-2 border-t border-[#E5E4DF]">
+              <Button type="button" variant="ghost" onClick={handleClose}>
                 Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:bg-stone-300 rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                {isSubmitting ? (
-                  <span>Submitting...</span>
-                ) : (
-                  <>
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Submit Report</span>
-                  </>
-                )}
-              </button>
+              </Button>
+              <Button type="submit" variant="amber" disabled={isSubmitting}>
+                <Send className="w-3.5 h-3.5" />
+                <span>{isSubmitting ? 'Submitting...' : 'Submit Report'}</span>
+              </Button>
             </div>
           </form>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

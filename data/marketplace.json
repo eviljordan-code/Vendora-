@@ -1,20 +1,6 @@
 {
   "users": [
     {
-      "id": "usr_b01cda4718ff",
-      "email": "seller.chidi@gmail.com",
-      "displayName": "Chidi Okafor",
-      "role": "seller",
-      "isOwner": false,
-      "avatarUrl": "https://lh3.googleusercontent.com/a/default-user=s96-c",
-      "authProvider": "google",
-      "onboardingComplete": false,
-      "emailVerified": true,
-      "isBanned": false,
-      "createdAt": "2026-10-30T10:21:09.804Z",
-      "updatedAt": "2026-11-11T08:54:17.987Z"
-    },
-    {
       "id": "usr_d8258c132798",
       "email": "dahveedthevillian@gmail.com",
       "displayName": "David Antonio Nsofor-El-Yudo",
@@ -27,7 +13,22 @@
       "emailVerified": true,
       "isBanned": false,
       "createdAt": "2026-11-02T06:09:35.042Z",
-      "updatedAt": "2026-11-13T14:33:11.336Z"
+      "updatedAt": "2026-11-17T06:49:19.029Z"
+    },
+    {
+      "id": "usr_owner_antonio",
+      "email": "antonioelyudo@gmail.com",
+      "displayName": "Antonio Elyudo",
+      "role": "admin",
+      "isOwner": true,
+      "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocLLis8S9Lv82QFvp3V7N6v_Zqz3r_YFhCikvEUhuJDqnhQMN-AM=s96-c",
+      "googleId": "117963769462317392217",
+      "authProvider": "google",
+      "onboardingComplete": true,
+      "emailVerified": true,
+      "isBanned": false,
+      "createdAt": "2026-10-30T10:14:18.818Z",
+      "updatedAt": "2026-11-18T08:53:15.368Z"
     },
     {
       "id": "usr_18cec58cfd3a",
@@ -116,21 +117,6 @@
       "isBanned": false,
       "createdAt": "2026-10-30T16:06:12.957Z",
       "updatedAt": "2026-11-11T10:20:13.399Z"
-    },
-    {
-      "id": "usr_owner_antonio",
-      "email": "antonioelyudo@gmail.com",
-      "displayName": "Antonio Elyudo",
-      "role": "admin",
-      "isOwner": true,
-      "avatarUrl": "https://lh3.googleusercontent.com/a/ACg8ocLLis8S9Lv82QFvp3V7N6v_Zqz3r_YFhCikvEUhuJDqnhQMN-AM=s96-c",
-      "googleId": "117963769462317392217",
-      "authProvider": "google",
-      "onboardingComplete": true,
-      "emailVerified": true,
-      "isBanned": false,
-      "createdAt": "2026-10-30T10:14:18.818Z",
-      "updatedAt": "2026-11-13T20:00:22.096Z"
     }
   ],
   "sellers": [
@@ -166,7 +152,7 @@
       "shopName": "David Sling",
       "slug": "david-sling",
       "description": "Get yr perfume products here",
-      "logoUrl": "https://lh3.googleusercontent.com/a/ACg8ocLrc8Mn3eRpQzxb69XzOmRAxo7gyN-VGFZTaSyzl7UHuf6h7g=s96-c",
+      "logoUrl": "/uploads/store_sel_bcd95e1ee5ce_1794898188847_6896e370.webp",
       "contactPhone": "09132547974",
       "whatsappNumber": "2349132547974",
       "location": "Owerri, Imo",
@@ -186,10 +172,10 @@
       "averageRating": 0,
       "totalReviews": 0,
       "isFeaturedStore": false,
-      "viewsCount": 0,
+      "viewsCount": 5,
       "whatsappClicksCount": 0,
       "createdAt": "2026-11-03T10:48:57.438Z",
-      "updatedAt": "2026-11-11T15:38:17.713Z"
+      "updatedAt": "2026-11-17T17:30:10.644Z"
     }
   ],
   "categories": [
@@ -254,23 +240,38 @@
       "updatedAt": "2026-11-11T08:54:17.910Z"
     }
   ],
-  "products": [],
-  "sellerApplications": [
+  "products": [
     {
-      "id": "app_48540bfff031",
-      "ownerUserId": "usr_92be2000a62e",
-      "requestedShopName": "Lagos Leather Crafts",
-      "requestedWhatsapp": "2348031234567",
-      "requestedContactPhone": "08031234567",
-      "requestedLocation": "Victoria Island, Lagos",
-      "requestedDescription": "Handcrafted bespoke leather footwear and travel bags",
-      "contactEmail": "seller.lagos@gmail.com",
-      "applicationStatus": "approved",
-      "reviewNotes": "Account verified and approved by Marketplace Administration",
-      "createdAt": "2026-11-02T06:25:19.995Z",
-      "reviewedBy": "Marketplace Administrator",
-      "reviewedAt": "2026-10-30T09:56:59.185Z"
-    },
+      "id": "prod_a0b3102f21d3",
+      "sellerId": "sel_bcd95e1ee5ce",
+      "categoryId": "cat_004",
+      "name": "Blue Color Tecno Spark 40 Case ",
+      "slug": "blue-color-tecno-spark-40-case",
+      "description": "",
+      "price": 1500,
+      "previousPrice": 2500,
+      "stockQuantity": 100,
+      "availabilityStatus": "in_stock",
+      "moderationStatus": "approved",
+      "isFeatured": true,
+      "imageUrl": "/uploads/prod_1794819462989_681734_7a9533b8.webp",
+      "images": [
+        "/uploads/prod_1794819462989_681734_7a9533b8.webp"
+      ],
+      "country": "Nigeria",
+      "state": "Imo",
+      "city": "Owerri",
+      "lga": "Owerri North",
+      "pickupLocation": "Owerri, Imo",
+      "latitude": 5.4832,
+      "longitude": 7.0358,
+      "viewsCount": 3,
+      "whatsappClicksCount": 0,
+      "createdAt": "2026-11-16T08:58:32.396Z",
+      "updatedAt": "2026-11-17T17:30:05.898Z"
+    }
+  ],
+  "sellerApplications": [
     {
       "id": "app_095f0ba91739",
       "ownerUserId": "usr_ce34ce5bb5ad",
@@ -511,9 +512,60 @@
       "userId": "usr_ce34ce5bb5ad",
       "role": "seller",
       "expiresAt": "2026-11-25T09:41:02.379Z"
+    },
+    {
+      "token": "9bbb240fa17b2f35f6e8312cd4234e42426b25ce9dcc44e35b9d581a9880c2b6",
+      "userId": "usr_owner_antonio",
+      "role": "admin",
+      "expiresAt": "2026-12-02T08:53:15.540Z"
     }
   ],
   "auditLogs": [
+    {
+      "id": "log_1794746332693_22d186a9",
+      "action": "support_complaint_received",
+      "performedBy": "Guest Customer",
+      "targetId": "scmp_1794746332431_cb7fff2318",
+      "targetName": "CMP-20261115-561218",
+      "details": "Support complaint CMP-20261115-561218 saved (order_issue). Email escalation: failed.",
+      "timestamp": "2026-11-15T12:38:52.717Z"
+    },
+    {
+      "id": "log_1794745747640_7534b3ea",
+      "action": "support_complaint_received",
+      "performedBy": "Guest Customer",
+      "targetId": "scmp_1794745747493_fec26c9850",
+      "targetName": "CMP-20261115-378703",
+      "details": "Support complaint CMP-20261115-378703 saved (vendor_complaint). Email escalation: failed.",
+      "timestamp": "2026-11-15T12:29:07.640Z"
+    },
+    {
+      "id": "log_1794745734064_fa5b7be1",
+      "action": "support_complaint_received",
+      "performedBy": "Guest Customer",
+      "targetId": "scmp_1794745733953_52782cdcc2",
+      "targetName": "CMP-20261115-888226",
+      "details": "Support complaint CMP-20261115-888226 saved (order_issue). Email escalation: failed.",
+      "timestamp": "2026-11-15T12:28:54.064Z"
+    },
+    {
+      "id": "log_1794745652209_64882943",
+      "action": "support_complaint_received",
+      "performedBy": "Guest Customer",
+      "targetId": "scmp_1794745652110_82c5bc9eed",
+      "targetName": "CMP-20261115-837348",
+      "details": "Support complaint CMP-20261115-837348 saved (vendor_complaint). Email escalation: failed.",
+      "timestamp": "2026-11-15T12:27:32.210Z"
+    },
+    {
+      "id": "log_1794745505766_a496b5ab",
+      "action": "support_complaint_received",
+      "performedBy": "Guest Customer",
+      "targetId": "scmp_1794745505664_6e6f50962b",
+      "targetName": "CMP-20261115-836492",
+      "details": "Support complaint CMP-20261115-836492 saved (vendor_complaint). Email escalation: failed.",
+      "timestamp": "2026-11-15T12:25:05.766Z"
+    },
     {
       "id": "log_1794390043740_21f02a0e",
       "action": "product_removed",
@@ -907,6 +959,33 @@
       "targetName": "david@gmail.com",
       "details": "Permanently deleted account \"david@gmail.com\" (david) and all associated store/product records.",
       "timestamp": "2026-11-13T14:51:21.760Z"
+    },
+    {
+      "id": "log_1794744247597_1d345d40",
+      "action": "user_deleted",
+      "performedBy": "antonioelyudo@gmail.com",
+      "targetId": "usr_b01cda4718ff",
+      "targetName": "seller.chidi@gmail.com",
+      "details": "Permanently deleted account \"seller.chidi@gmail.com\" (Chidi Okafor) and all associated store/product records.",
+      "timestamp": "2026-11-15T12:04:07.608Z"
+    },
+    {
+      "id": "log_1794815564087_e798a9d0",
+      "action": "support_complaint_received",
+      "performedBy": "Guest Customer",
+      "targetId": "scmp_1794815563874_901c0ca02f",
+      "targetName": "CMP-20261116-458683",
+      "details": "Support complaint CMP-20261116-458683 saved (order_issue). Email escalation: failed.",
+      "timestamp": "2026-11-16T07:52:44.097Z"
+    },
+    {
+      "id": "log_1794896687934_40d41d48",
+      "action": "seller_onboarding_completed",
+      "performedBy": "Test Store Logo",
+      "targetId": "sel_617e39cab83c",
+      "targetName": "Verify Picture Store",
+      "details": "Completed store onboarding for \"Verify Picture Store\". Automated seller verification queued for ~5 mins.",
+      "timestamp": "2026-11-17T06:24:47.947Z"
     }
   ],
   "reviews": [
@@ -949,7 +1028,15 @@
     }
   ],
   "reports": [],
-  "events": [],
+  "events": [
+    {
+      "id": "evt_1794896229299_91ab83ca",
+      "eventType": "store_visit",
+      "sellerId": "sel_bcd95e1ee5ce",
+      "visitorId": "v_mwhs7jgv_3twlxdg5_2sqnmj",
+      "createdAt": "2026-11-17T06:17:09.299Z"
+    }
+  ],
   "bannedIdentities": [],
   "deletedProductIds": [
     "prod_694ab40a8702",
@@ -980,6 +1067,12 @@
       "googleId": "google_seller_lagos_02",
       "deletedBy": "antonioelyudo@gmail.com",
       "deletedAt": "2026-11-13T14:51:56.025Z"
+    },
+    {
+      "id": "del_9641248582e6",
+      "email": "seller.chidi@gmail.com",
+      "deletedBy": "antonioelyudo@gmail.com",
+      "deletedAt": "2026-11-15T12:04:07.403Z"
     }
   ],
   "advertisements": [
@@ -996,7 +1089,7 @@
       "endDate": "2026-11-20T14:56:00.000Z",
       "createdBy": "antonioelyudo@gmail.com",
       "createdAt": "2026-11-13T14:57:31.917Z",
-      "updatedAt": "2026-11-13T20:01:00.578Z"
+      "updatedAt": "2026-11-16T09:00:37.742Z"
     },
     {
       "id": "ad_6fb0d1c21a66",
@@ -1006,15 +1099,407 @@
       "imageUrl": "/uploads/prod_1794581588349_687588_4657f3cd.png",
       "destinationUrl": "https://wa.me/9132547974",
       "placement": "homepage_feed",
-      "status": "published",
+      "status": "paused",
       "startDate": "2026-11-13T14:55:00.000Z",
       "endDate": "2026-11-20T14:52:00.000Z",
       "createdBy": "antonioelyudo@gmail.com",
       "createdAt": "2026-11-13T14:55:00.212Z",
-      "updatedAt": "2026-11-13T14:55:00.212Z"
+      "updatedAt": "2026-11-15T12:03:55.536Z"
     }
   ],
   "siteVisits": [
+    {
+      "id": "vis_1794991979457_39c2e017",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794991552102_5zbz8is4",
+      "path": "/login",
+      "createdAt": "2026-11-18T08:52:59.457Z"
+    },
+    {
+      "id": "vis_1794991970640_fb8e5a2b",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794991552102_5zbz8is4",
+      "path": "/",
+      "createdAt": "2026-11-18T08:52:50.640Z"
+    },
+    {
+      "id": "vis_1794895487884_75a0c7b3",
+      "visitorId": "vis_1794895487861_482idnxz",
+      "sessionId": "ses_1794895487861_u58fbj5e",
+      "path": "/",
+      "createdAt": "2026-11-17T06:04:47.884Z"
+    },
+    {
+      "id": "vis_1794819317664_9a5245dd",
+      "visitorId": "vis_1794819317637_utxcgfxe",
+      "sessionId": "ses_1794819317637_xlq4b8jp",
+      "path": "/support",
+      "createdAt": "2026-11-16T08:55:17.664Z"
+    },
+    {
+      "id": "vis_1794819271444_f3083641",
+      "visitorId": "vis_1794819224421_2j5u70nl",
+      "sessionId": "ses_1794819224421_rp6v3g7v",
+      "path": "/products",
+      "createdAt": "2026-11-16T08:54:31.444Z"
+    },
+    {
+      "id": "vis_1794819265773_eac8bf09",
+      "visitorId": "vis_1794819224421_2j5u70nl",
+      "sessionId": "ses_1794819224421_rp6v3g7v",
+      "path": "/",
+      "createdAt": "2026-11-16T08:54:25.774Z"
+    },
+    {
+      "id": "vis_1794819260964_53ce214e",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/products",
+      "createdAt": "2026-11-16T08:54:20.964Z"
+    },
+    {
+      "id": "vis_1794819230570_13c33286",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/",
+      "createdAt": "2026-11-16T08:53:50.570Z"
+    },
+    {
+      "id": "vis_1794819224453_a105ede7",
+      "visitorId": "vis_1794819224421_2j5u70nl",
+      "sessionId": "ses_1794819224421_rp6v3g7v",
+      "path": "/support",
+      "createdAt": "2026-11-16T08:53:44.454Z"
+    },
+    {
+      "id": "vis_1794819083942_0b2fc25b",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/",
+      "createdAt": "2026-11-16T08:51:23.942Z"
+    },
+    {
+      "id": "vis_1794818956168_4fd52617",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/",
+      "createdAt": "2026-11-16T08:49:16.168Z"
+    },
+    {
+      "id": "vis_1794818865278_8548b41a",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/faq",
+      "createdAt": "2026-11-16T08:47:45.278Z"
+    },
+    {
+      "id": "vis_1794818828090_c4a10cad",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/",
+      "createdAt": "2026-11-16T08:47:08.090Z"
+    },
+    {
+      "id": "vis_1794818417506_2911b45f",
+      "visitorId": "vis_1794818417477_j7chg4jc",
+      "sessionId": "ses_1794818417477_wk1501lr",
+      "path": "/",
+      "createdAt": "2026-11-16T08:40:17.507Z"
+    },
+    {
+      "id": "vis_1794818387281_74fcf212",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/support",
+      "createdAt": "2026-11-16T08:39:47.281Z"
+    },
+    {
+      "id": "vis_1794818382882_b53c8088",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/cart",
+      "createdAt": "2026-11-16T08:39:42.882Z"
+    },
+    {
+      "id": "vis_1794818347056_8dbb6097",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794818167595_y6yloi0j",
+      "path": "/",
+      "createdAt": "2026-11-16T08:39:07.056Z"
+    },
+    {
+      "id": "vis_1794817363315_0c700a93",
+      "visitorId": "vis_1794817363294_7lac9jlt",
+      "sessionId": "ses_1794817363294_ls500fqa",
+      "path": "/settings",
+      "createdAt": "2026-11-16T08:22:43.315Z"
+    },
+    {
+      "id": "vis_1794817335375_79c2c15f",
+      "visitorId": "vis_1794817335360_gj6m26ou",
+      "sessionId": "ses_1794817335360_3acqpt9o",
+      "path": "/settings",
+      "createdAt": "2026-11-16T08:22:15.375Z"
+    },
+    {
+      "id": "vis_1794817228931_a9e6365d",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/settings",
+      "createdAt": "2026-11-16T08:20:28.932Z"
+    },
+    {
+      "id": "vis_1794817224159_bb95e3e9",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/faq",
+      "createdAt": "2026-11-16T08:20:24.159Z"
+    },
+    {
+      "id": "vis_1794817217804_49349f62",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/support",
+      "createdAt": "2026-11-16T08:20:17.804Z"
+    },
+    {
+      "id": "vis_1794817213467_bc47c9db",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/login",
+      "createdAt": "2026-11-16T08:20:13.467Z"
+    },
+    {
+      "id": "vis_1794817209259_4d7ef47f",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/cart",
+      "createdAt": "2026-11-16T08:20:09.259Z"
+    },
+    {
+      "id": "vis_1794817205115_717a6575",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/shops",
+      "createdAt": "2026-11-16T08:20:05.115Z"
+    },
+    {
+      "id": "vis_1794817200567_05c6fded",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/categories",
+      "createdAt": "2026-11-16T08:20:00.567Z"
+    },
+    {
+      "id": "vis_1794817194677_25ad36d6",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/products",
+      "createdAt": "2026-11-16T08:19:54.677Z"
+    },
+    {
+      "id": "vis_1794817183057_2ef41e65",
+      "visitorId": "vis_1794817183026_drt5u0fj",
+      "sessionId": "ses_1794817183026_p5zb21dj",
+      "path": "/",
+      "createdAt": "2026-11-16T08:19:43.057Z"
+    },
+    {
+      "id": "vis_1794816446405_7faf0bd5",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794815487381_3iaq4pep",
+      "path": "/",
+      "createdAt": "2026-11-16T08:07:26.405Z"
+    },
+    {
+      "id": "vis_1794746387423_d344fa65",
+      "visitorId": "vis_1794746385806_868f69pk",
+      "sessionId": "ses_1794746385806_a0ajbbo9",
+      "path": "/support",
+      "createdAt": "2026-11-15T12:39:47.423Z"
+    },
+    {
+      "id": "vis_1794746335808_d7338a14",
+      "visitorId": "vis_1794746335731_hsb5l136",
+      "sessionId": "ses_1794746335793_0fag2uew",
+      "path": "/support",
+      "createdAt": "2026-11-15T12:38:55.808Z"
+    },
+    {
+      "id": "vis_1794746326862_53660e09",
+      "visitorId": "vis_1794746326825_e9aeal71",
+      "sessionId": "ses_1794746326825_mfhbkm5v",
+      "path": "/support",
+      "createdAt": "2026-11-15T12:38:46.862Z"
+    },
+    {
+      "id": "vis_1794746249973_e19ede26",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/",
+      "createdAt": "2026-11-15T12:37:29.974Z"
+    },
+    {
+      "id": "vis_1794745735669_81784d32",
+      "visitorId": "vis_1794745735653_hwod4hf5",
+      "sessionId": "ses_1794745735653_q33v2qa9",
+      "path": "/support",
+      "createdAt": "2026-11-15T12:28:55.670Z"
+    },
+    {
+      "id": "vis_1794745733169_bef35927",
+      "visitorId": "vis_1794745731632_87p5yrrn",
+      "sessionId": "ses_1794745731632_d5s612pl",
+      "path": "/support",
+      "createdAt": "2026-11-15T12:28:53.169Z"
+    },
+    {
+      "id": "vis_1794745731644_c4bae173",
+      "visitorId": "vis_1794745731632_87p5yrrn",
+      "sessionId": "ses_1794745731632_d5s612pl",
+      "path": "/",
+      "createdAt": "2026-11-15T12:28:51.644Z"
+    },
+    {
+      "id": "vis_1794745712586_428311de",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/faq",
+      "createdAt": "2026-11-15T12:28:32.586Z"
+    },
+    {
+      "id": "vis_1794745642060_2eca53db",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/faq",
+      "createdAt": "2026-11-15T12:27:22.060Z"
+    },
+    {
+      "id": "vis_1794745565137_6f4c08e6",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/faq",
+      "createdAt": "2026-11-15T12:26:05.137Z"
+    },
+    {
+      "id": "vis_1794745451470_536d9b20",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/faq",
+      "createdAt": "2026-11-15T12:24:11.470Z"
+    },
+    {
+      "id": "vis_1794745124248_c243a49a",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/faq",
+      "createdAt": "2026-11-15T12:18:44.248Z"
+    },
+    {
+      "id": "vis_1794745110152_ad5fb0df",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/products",
+      "createdAt": "2026-11-15T12:18:30.152Z"
+    },
+    {
+      "id": "vis_1794745086610_e17fc21f",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/",
+      "createdAt": "2026-11-15T12:18:06.610Z"
+    },
+    {
+      "id": "vis_1794744976895_4c418156",
+      "visitorId": "vis_1794743950944_7iz3lahs",
+      "sessionId": "ses_1794743950944_8evctkmw",
+      "path": "/faq",
+      "createdAt": "2026-11-15T12:16:16.895Z"
+    },
+    {
+      "id": "vis_1794743839162_25a981e8",
+      "visitorId": "vis_1794743823620_ah4be3w8",
+      "sessionId": "ses_1794743823627_zo1jn5r3",
+      "path": "/login",
+      "createdAt": "2026-11-15T11:57:19.162Z"
+    },
+    {
+      "id": "vis_1794743837354_d4eb783e",
+      "visitorId": "vis_1794743823620_ah4be3w8",
+      "sessionId": "ses_1794743823627_zo1jn5r3",
+      "path": "/settings",
+      "createdAt": "2026-11-15T11:57:17.354Z"
+    },
+    {
+      "id": "vis_1794743835413_cc40f463",
+      "visitorId": "vis_1794743823620_ah4be3w8",
+      "sessionId": "ses_1794743823627_zo1jn5r3",
+      "path": "/products",
+      "createdAt": "2026-11-15T11:57:15.413Z"
+    },
+    {
+      "id": "vis_1794743833084_3d73701b",
+      "visitorId": "vis_1794743823620_ah4be3w8",
+      "sessionId": "ses_1794743823627_zo1jn5r3",
+      "path": "/shops",
+      "createdAt": "2026-11-15T11:57:13.084Z"
+    },
+    {
+      "id": "vis_1794743830733_76873416",
+      "visitorId": "vis_1794743823620_ah4be3w8",
+      "sessionId": "ses_1794743823627_zo1jn5r3",
+      "path": "/categories",
+      "createdAt": "2026-11-15T11:57:10.733Z"
+    },
+    {
+      "id": "vis_1794743823662_d82cf3bf",
+      "visitorId": "vis_1794743823620_ah4be3w8",
+      "sessionId": "ses_1794743823627_zo1jn5r3",
+      "path": "/",
+      "createdAt": "2026-11-15T11:57:03.662Z"
+    },
+    {
+      "id": "vis_1794743821015_5806dc1b",
+      "visitorId": "vis_1794743805826_91q8v5ff",
+      "sessionId": "ses_1794743805826_uy5ngotn",
+      "path": "/login",
+      "createdAt": "2026-11-15T11:57:01.015Z"
+    },
+    {
+      "id": "vis_1794743819378_58fa17a5",
+      "visitorId": "vis_1794743805826_91q8v5ff",
+      "sessionId": "ses_1794743805826_uy5ngotn",
+      "path": "/settings",
+      "createdAt": "2026-11-15T11:56:59.378Z"
+    },
+    {
+      "id": "vis_1794743817630_e10bf0ce",
+      "visitorId": "vis_1794743805826_91q8v5ff",
+      "sessionId": "ses_1794743805826_uy5ngotn",
+      "path": "/products",
+      "createdAt": "2026-11-15T11:56:57.630Z"
+    },
+    {
+      "id": "vis_1794743815972_fdc33393",
+      "visitorId": "vis_1794743805826_91q8v5ff",
+      "sessionId": "ses_1794743805826_uy5ngotn",
+      "path": "/shops",
+      "createdAt": "2026-11-15T11:56:55.972Z"
+    },
+    {
+      "id": "vis_1794743813967_c738dceb",
+      "visitorId": "vis_1794743805826_91q8v5ff",
+      "sessionId": "ses_1794743805826_uy5ngotn",
+      "path": "/categories",
+      "createdAt": "2026-11-15T11:56:53.967Z"
+    },
+    {
+      "id": "vis_1794743805871_600f6ba2",
+      "visitorId": "vis_1794743805826_91q8v5ff",
+      "sessionId": "ses_1794743805826_uy5ngotn",
+      "path": "/",
+      "createdAt": "2026-11-15T11:56:45.871Z"
+    },
     {
       "id": "vis_1794581232353_1465813b",
       "visitorId": "vis_verify_1794581232246",

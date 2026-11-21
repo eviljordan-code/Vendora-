@@ -9,6 +9,11 @@ import { createServer as createViteServer } from 'vite';
 import { db } from './src/server/db.js';
 import { cloudSqlRepo } from './src/server/cloudsql-repo.js';
 import {
+  uploadStoreProfilePicture,
+  deleteStoreProfilePicture,
+  extractSupabaseObjectPath,
+} from './src/server/supabase-storage.js';
+import {
   authMiddleware,
   requireAuth,
   requireApprovedSeller,
@@ -27,7 +32,27 @@ import {
   generateSellerWhatsappMessage,
   buildWhatsappUrl,
 } from './src/utils/whatsapp.js';
-import { CartProductDetail, SellerGroupedCart } from './src/types/index.js';
+import { CartProductDetail, SellerGroupedCart, SupportAttachment, SupportChatMessage } from './src/types/index.js';
+import {
+  generateSupportReply,
+  sanitizeUserMessage,
+} from './src/server/support-ai.js';
+import {
+  checkRateLimit,
+  createSupportComplaint,
+  ensureSupportTables,
+  generateGuestSessionToken,
+  getComplaintRawByReference,
+  getScopedConversation,
+  getVendorOwnComplaints,
+  hashGuestSessionToken,
+  isValidEmailFormat,
+  normalizeCategory,
+  sanitizeShortText,
+  saveScopedConversation,
+  updateComplaintEmailStatus,
+} from './src/server/support-complaints.js';
+import { sendSupportComplaintToAdmin } from './src/server/support-email.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,15 +62,15 @@ async function startServer() {
   const httpServer = http.createServer(app);
   const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
-  // Initialize and synchronize database with Cloud SQL PostgreSQL before servicing requests
-  await db.init();
+  // Initialize and synchronize database with Cloud SQL PostgreSQL (wait up to 4s on boot so HTTP port 3000 binds promptly)
+  await Promise.race([
+    db.init().catch((err) => console.error('Initial Cloud SQL sync notice:', err)),
+    new Promise((resolve) => setTimeout(resolve, 4000)),
+  ]);
 
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(authMiddleware as express.RequestHandler);
-
-  // Serve static assets from src/assets if requested
-  app.use('/src/assets', express.static(path.resolve(__dirname, 'src/assets')));
 
   // Persistent Product Images Storage Directory
   const uploadsDir = path.resolve(__dirname, 'uploads');
@@ -126,6 +151,22 @@ async function startServer() {
     limits: {
       fileSize: 5 * 1024 * 1024, // 5MB per image limit
       files: 8, // Up to 8 images per product
+    },
+    fileFilter: (_req, file, cb) => {
+      const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (allowed.includes(file.mimetype.toLowerCase())) {
+        cb(null, true);
+      } else {
+        cb(new Error('Invalid file format. Only JPG, JPEG, PNG, and WEBP images are supported.'));
+      }
+    },
+  });
+
+  const uploadStorePicture = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB limit for store profile picture
+      files: 1,
     },
     fileFilter: (_req, file, cb) => {
       const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -344,6 +385,492 @@ async function startServer() {
       res.status(201).json({ success: true, report });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to submit report' });
+    }
+  });
+
+  // ==========================================
+  // AI CUSTOMER SUPPORT & COMPLAINT ESCALATION ROUTES (/api/support/*)
+  // ==========================================
+
+  // Ensure support tables exist cleanly on server startup
+  ensureSupportTables().catch((err) => console.warn('Support tables init warning:', err));
+
+  const supportUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB max screenshot
+      files: 1,
+    },
+    fileFilter: (_req, file, cb) => {
+      const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (allowed.includes(file.mimetype.toLowerCase())) {
+        cb(null, true);
+      } else {
+        cb(new Error('Only JPG, JPEG, PNG, and WEBP image screenshots (up to 5MB) are allowed.'));
+      }
+    },
+  });
+
+  function hasValidImageMagicBytes(buf: Buffer, mime: string): boolean {
+    if (!buf || buf.length < 12) return false;
+    const m = mime.toLowerCase();
+    // JPEG: FF D8 FF
+    if (m === 'image/jpeg' || m === 'image/jpg') {
+      return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    }
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (m === 'image/png') {
+      return (
+        buf[0] === 0x89 &&
+        buf[1] === 0x50 &&
+        buf[2] === 0x4e &&
+        buf[3] === 0x47 &&
+        buf[4] === 0x0d &&
+        buf[5] === 0x0a &&
+        buf[6] === 0x1a &&
+        buf[7] === 0x0a
+      );
+    }
+    // WEBP: RIFF .... WEBP
+    if (m === 'image/webp') {
+      return (
+        buf.toString('ascii', 0, 4) === 'RIFF' &&
+        buf.toString('ascii', 8, 12) === 'WEBP'
+      );
+    }
+    return false;
+  }
+
+  // AI Customer Support Chat (accessible to both guest customers and authenticated vendors)
+  app.post('/api/support/chat', async (req: AuthenticatedRequest, res) => {
+    try {
+      const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+      if (!checkRateLimit(`support_chat:${clientIp}`, 35, 10 * 60 * 1000)) {
+        return res.status(429).json({
+          error: 'Too many support requests from your network. Please wait a few minutes before sending another message.',
+        });
+      }
+
+      const rawMessage = typeof req.body?.message === 'string' ? req.body.message : '';
+      const cleanMessage = sanitizeUserMessage(rawMessage);
+      if (!cleanMessage) {
+        return res.status(400).json({ error: 'Please enter a question or describe your issue.' });
+      }
+
+      const isVendor = !!req.user;
+      const userType = isVendor ? 'authenticated_vendor' : 'guest_customer';
+      const vendorSeller = isVendor
+        ? req.seller || db.getSellerByUserId(req.user!.id) || null
+        : null;
+
+      let guestSessionToken =
+        typeof req.body?.guestSessionToken === 'string' && req.body.guestSessionToken.startsWith('gst_')
+          ? req.body.guestSessionToken.slice(0, 80)
+          : undefined;
+
+      if (!isVendor && !guestSessionToken) {
+        guestSessionToken = generateGuestSessionToken();
+      }
+
+      const ownerKey = isVendor
+        ? `vendor:${req.user!.id}`
+        : `guest:${hashGuestSessionToken(guestSessionToken!)}`;
+
+      let conversationId =
+        typeof req.body?.conversationId === 'string' && req.body.conversationId.startsWith('sconv_')
+          ? req.body.conversationId.slice(0, 64)
+          : '';
+
+      let history: SupportChatMessage[] = [];
+      if (conversationId) {
+        const existing = await getScopedConversation({ conversationId, ownerKey });
+        if (existing) {
+          history = existing.messages;
+        } else {
+          // Do not reuse unauthorized or mismatched conversation IDs
+          conversationId = '';
+        }
+      }
+
+      if (!conversationId) {
+        conversationId = `sconv_${Date.now()}_${crypto.randomBytes(5).toString('hex')}`;
+      }
+
+      const categories = db.getAllCategories().filter((c) => c.isActive !== false);
+
+      const aiResult = await generateSupportReply({
+        message: cleanMessage,
+        history,
+        userType,
+        vendorDisplayName: req.user?.displayName || null,
+        vendorEmail: req.user?.email || null,
+        vendorShopName: vendorSeller?.shopName || null,
+        vendorApprovalStatus: vendorSeller?.approvalStatus || null,
+        categories: categories.map((c) => ({ name: c.name, description: c.description })),
+      });
+
+      const now = new Date().toISOString();
+      const userMsg: SupportChatMessage = {
+        id: `msg_u_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+        role: 'user',
+        content: cleanMessage,
+        timestamp: now,
+      };
+      const assistantMsg: SupportChatMessage = {
+        id: `msg_a_${Date.now() + 1}_${crypto.randomBytes(3).toString('hex')}`,
+        role: 'assistant',
+        content: aiResult.reply,
+        timestamp: now,
+        intent: aiResult.intent,
+      };
+
+      const updatedMessages = [...history, userMsg, assistantMsg];
+
+      await saveScopedConversation({
+        id: conversationId,
+        ownerKey,
+        userType,
+        vendorUserId: isVendor ? req.user!.id : null,
+        messages: updatedMessages,
+      });
+
+      res.json({
+        conversationId,
+        guestSessionToken: isVendor ? undefined : guestSessionToken,
+        reply: aiResult.reply,
+        intent: aiResult.intent,
+        shouldOfferComplaintForm: aiResult.shouldOfferComplaintForm,
+        readyToSubmitComplaint: aiResult.readyToSubmitComplaint,
+        suggestedDraft: aiResult.suggestedDraft,
+        missingComplaintDetails: aiResult.missingComplaintDetails,
+        aiPowered: aiResult.aiPowered,
+        aiNotice: aiResult.aiNotice,
+        messages: updatedMessages,
+      });
+    } catch (err: any) {
+      console.error('Support chat route error:', err);
+      res.status(500).json({
+        error: err?.message || 'Unable to process support message right now. You can still submit a complaint directly using the complaint form.',
+      });
+    }
+  });
+
+  // Optional Screenshot / Evidence Upload for Customer Support Complaints
+  app.post('/api/support/upload', (req: AuthenticatedRequest, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkRateLimit(`support_upload:${clientIp}`, 12, 15 * 60 * 1000)) {
+      return res.status(429).json({
+        error: 'Too many file uploads. Please wait a few minutes before uploading again.',
+      });
+    }
+
+    supportUpload.single('image')(req, res, async (err: any) => {
+      try {
+        if (err instanceof multer.MulterError) {
+          if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(400).json({ error: 'Screenshot is too large. Maximum allowed size is 5 MB.' });
+          }
+          return res.status(400).json({ error: `Upload error: ${err.message}` });
+        } else if (err) {
+          return res.status(400).json({ error: err.message || 'Invalid screenshot upload' });
+        }
+
+        const file = req.file;
+        if (!file || !file.buffer) {
+          return res.status(400).json({ error: 'No screenshot image file provided.' });
+        }
+
+        if (!hasValidImageMagicBytes(file.buffer, file.mimetype)) {
+          return res.status(400).json({
+            error: 'Invalid or corrupted image file. Please upload a real JPG, PNG, or WEBP screenshot.',
+          });
+        }
+
+        const extMap: Record<string, string> = {
+          'image/jpeg': '.jpg',
+          'image/jpg': '.jpg',
+          'image/png': '.png',
+          'image/webp': '.webp',
+        };
+        const safeExt = extMap[file.mimetype.toLowerCase()] || '.png';
+        const safeFilename = `support_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${safeExt}`;
+        const filePath = path.join(uploadsDir, safeFilename);
+
+        fs.writeFileSync(filePath, file.buffer);
+        await cloudSqlRepo.saveUploadedImage({
+          id: safeFilename,
+          sellerId: req.user?.id || 'support_attachment',
+          filename: file.originalname.slice(0, 100),
+          mimeType: file.mimetype,
+          size: file.size,
+          data: file.buffer.toString('base64'),
+        });
+
+        res.status(201).json({
+          success: true,
+          attachment: {
+            url: `/uploads/${safeFilename}`,
+            name: sanitizeShortText(file.originalname, 80) || safeFilename,
+            mimeType: file.mimetype,
+            size: file.size,
+          },
+        });
+      } catch (uploadErr: any) {
+        console.error('Support screenshot upload error:', uploadErr);
+        res.status(500).json({ error: 'Failed to save screenshot securely.' });
+      }
+    });
+  });
+
+  // Submit Formal Customer Support Complaint (saves to DB & escalates to private admin email)
+  app.post('/api/support/complaints', async (req: AuthenticatedRequest, res) => {
+    try {
+      // Honeypot anti-bot field
+      if (typeof req.body?.website === 'string' && req.body.website.trim().length > 0) {
+        return res.status(400).json({ error: 'Invalid submission.' });
+      }
+
+      const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+      if (!checkRateLimit(`support_complaint:${clientIp}`, 6, 15 * 60 * 1000)) {
+        return res.status(429).json({
+          error: 'Too many complaint submissions in a short period. Please wait a few minutes and try again.',
+        });
+      }
+
+      const description = sanitizeShortText(req.body?.description, 4000);
+      if (!description || description.length < 15) {
+        return res.status(400).json({
+          error: 'Please provide a clear description of at least 15 characters explaining your complaint.',
+        });
+      }
+
+      const isVendor = !!req.user;
+      const vendorSeller = isVendor
+        ? req.seller || db.getSellerByUserId(req.user!.id) || null
+        : null;
+
+      // Strictly bind authenticated vendor identity from backend session (never allow spoofing!)
+      const userType = isVendor ? 'authenticated_vendor' : 'guest_customer';
+      const vendorUserId = isVendor ? req.user!.id : null;
+      const vendorShopName = isVendor ? vendorSeller?.shopName || null : null;
+
+      let reporterName: string | null;
+      let contactEmail: string | null;
+
+      if (isVendor) {
+        reporterName = sanitizeShortText(req.user!.displayName, 120) || 'Verified Vendor';
+        contactEmail = sanitizeShortText(req.user!.email, 160);
+      } else {
+        reporterName = sanitizeShortText(req.body?.reporterName, 120);
+        const rawEmail = sanitizeShortText(req.body?.contactEmail, 160);
+        if (rawEmail) {
+          if (!isValidEmailFormat(rawEmail)) {
+            return res.status(400).json({ error: 'Please enter a valid contact email address or leave it blank.' });
+          }
+          contactEmail = rawEmail.toLowerCase();
+        } else {
+          contactEmail = null;
+        }
+      }
+
+      const category = normalizeCategory(req.body?.category);
+      const productReference = sanitizeShortText(req.body?.productReference, 240);
+      const vendorReference = sanitizeShortText(req.body?.vendorReference, 240);
+
+      // Validate attachment URLs strictly (must match internal /uploads/support_... files)
+      const rawAttachments = Array.isArray(req.body?.attachmentUrls) ? req.body.attachmentUrls : [];
+      const attachmentUrls: SupportAttachment[] = [];
+      for (const item of rawAttachments.slice(0, 3)) {
+        if (
+          item &&
+          typeof item.url === 'string' &&
+          /^\/uploads\/support_[a-z0-9_.-]+\.(jpg|jpeg|png|webp)$/i.test(item.url)
+        ) {
+          attachmentUrls.push({
+            url: item.url,
+            name: sanitizeShortText(item.name, 80) || 'attachment',
+            mimeType: typeof item.mimeType === 'string' ? item.mimeType.slice(0, 40) : 'image/png',
+            size: typeof item.size === 'number' && item.size > 0 ? Math.min(item.size, 5 * 1024 * 1024) : 0,
+          });
+        }
+      }
+
+      // Include scoped conversation summary if valid conversationId belongs to this caller
+      let conversationId: string | null = null;
+      let conversationSummary: string | null = null;
+      const reqConvId = typeof req.body?.conversationId === 'string' ? req.body.conversationId : '';
+      const reqGuestToken =
+        typeof req.body?.guestSessionToken === 'string' ? req.body.guestSessionToken : '';
+
+      if (reqConvId) {
+        const ownerKey = isVendor
+          ? `vendor:${req.user!.id}`
+          : reqGuestToken
+          ? `guest:${hashGuestSessionToken(reqGuestToken)}`
+          : '';
+        if (ownerKey) {
+          const conv = await getScopedConversation({ conversationId: reqConvId, ownerKey });
+          if (conv) {
+            conversationId = conv.id;
+            conversationSummary = conv.messages
+              .slice(-8)
+              .map((m) => `${m.role === 'user' ? 'User' : 'AI'}: ${m.content.slice(0, 400)}`)
+              .join('\n\n');
+          }
+        }
+      }
+
+      // 1. Save complaint securely to PostgreSQL (+ Supabase when configured) BEFORE email send
+      const saved = await createSupportComplaint({
+        userType,
+        vendorUserId,
+        vendorShopName,
+        reporterName,
+        contactEmail,
+        category,
+        description,
+        productReference,
+        vendorReference,
+        attachmentUrls,
+        conversationId,
+        conversationSummary,
+      });
+
+      // 2. Dispatch email notification to private admin email (never returned to client)
+      const emailResult = await sendSupportComplaintToAdmin({
+        referenceNumber: saved.referenceNumber,
+        createdAt: saved.createdAt,
+        userType: saved.userType,
+        vendorUserId: saved.vendorUserId,
+        vendorShopName: saved.vendorShopName,
+        reporterName: saved.reporterName,
+        contactEmail: saved.contactEmail,
+        category: saved.category,
+        description: saved.description,
+        productReference: saved.productReference,
+        vendorReference: saved.vendorReference,
+        attachmentUrls: saved.attachmentUrls,
+        conversationSummary,
+      });
+
+      const finalRecord =
+        (await updateComplaintEmailStatus({
+          referenceNumber: saved.referenceNumber,
+          delivered: emailResult.delivered,
+          errorMessage: emailResult.error,
+        })) || saved;
+
+      db.addAuditLog(
+        'support_complaint_received',
+        isVendor ? `${req.user!.displayName} (Vendor)` : 'Guest Customer',
+        `Support complaint ${finalRecord.referenceNumber} saved (${category}). Email escalation: ${finalRecord.emailDeliveryStatus}.`,
+        finalRecord.id,
+        finalRecord.referenceNumber
+      );
+
+      res.status(201).json({
+        success: true,
+        message: 'Your complaint has been received successfully. Our support team will review your report.',
+        complaint: {
+          id: finalRecord.id,
+          referenceNumber: finalRecord.referenceNumber,
+          userType: finalRecord.userType,
+          vendorShopName: finalRecord.vendorShopName,
+          category: finalRecord.category,
+          status: finalRecord.status,
+          emailDeliveryStatus: finalRecord.emailDeliveryStatus,
+          createdAt: finalRecord.createdAt,
+        },
+      });
+    } catch (err: any) {
+      console.error('Support complaint submission error:', err);
+      res.status(500).json({
+        error: err?.message || 'Unable to save your complaint right now. Please try again shortly.',
+      });
+    }
+  });
+
+  // Retry failed admin email notification for a saved complaint
+  app.post('/api/support/complaints/:reference/retry-email', async (req: AuthenticatedRequest, res) => {
+    try {
+      const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+      if (!checkRateLimit(`support_retry:${clientIp}`, 5, 10 * 60 * 1000)) {
+        return res.status(429).json({ error: 'Too many retry attempts. Please wait a few minutes.' });
+      }
+
+      const raw = await getComplaintRawByReference(req.params.reference);
+      if (!raw) {
+        return res.status(404).json({ error: 'Complaint reference not found.' });
+      }
+
+      // Authorization guard: authenticated vendors can retry their own complaints;
+      // guests can only retry using a valid matching conversationId or fresh submission within 30 mins
+      if (raw.vendorUserId) {
+        if (!req.user || (req.user.id !== raw.vendorUserId && !isOwnerAdmin(req.user))) {
+          return res.status(401).json({ error: 'Not authorized to retry notification for this complaint.' });
+        }
+      } else {
+        const ageMs = Date.now() - new Date(raw.createdAt).getTime();
+        const convMatches =
+          raw.conversationId &&
+          typeof req.body?.conversationId === 'string' &&
+          req.body.conversationId === raw.conversationId;
+        if (ageMs > 30 * 60 * 1000 && !convMatches && !isOwnerAdmin(req.user)) {
+          return res.status(401).json({ error: 'Retry window expired for guest session.' });
+        }
+      }
+
+      if (raw.emailDeliveryStatus === 'delivered') {
+        return res.json({
+          success: true,
+          emailDeliveryStatus: 'delivered',
+          message: 'Administrator notification email has already been delivered.',
+        });
+      }
+
+      const emailResult = await sendSupportComplaintToAdmin({
+        referenceNumber: raw.referenceNumber,
+        createdAt: raw.createdAt.toISOString(),
+        userType: raw.userType === 'authenticated_vendor' ? 'authenticated_vendor' : 'guest_customer',
+        vendorUserId: raw.vendorUserId,
+        vendorShopName: raw.vendorShopName,
+        reporterName: raw.reporterName,
+        contactEmail: raw.contactEmail,
+        category: normalizeCategory(raw.category),
+        description: raw.description,
+        productReference: raw.productReference,
+        vendorReference: raw.vendorReference,
+        attachmentUrls: Array.isArray(raw.attachmentUrls) ? (raw.attachmentUrls as SupportAttachment[]) : [],
+        conversationSummary: raw.conversationSummary,
+      });
+
+      const updated = await updateComplaintEmailStatus({
+        referenceNumber: raw.referenceNumber,
+        delivered: emailResult.delivered,
+        errorMessage: emailResult.error,
+      });
+
+      res.json({
+        success: emailResult.delivered,
+        emailDeliveryStatus: updated?.emailDeliveryStatus || (emailResult.delivered ? 'delivered' : 'failed'),
+        message: emailResult.delivered
+          ? 'Administrator notification email dispatched successfully.'
+          : 'Complaint remains saved securely, but outbound mail relay could not deliver the email yet.',
+      });
+    } catch (err: any) {
+      console.error('Retry email dispatch error:', err);
+      res.status(500).json({ error: 'Unable to retry email notification right now.' });
+    }
+  });
+
+  // Strictly isolated endpoint: authenticated vendors can view ONLY their own submitted complaints
+  app.get('/api/support/my-complaints', requireAuth as express.RequestHandler, async (req: AuthenticatedRequest, res) => {
+    try {
+      const complaints = await getVendorOwnComplaints(req.user!.id);
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.json({ complaints });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to load your support complaints' });
     }
   });
 
@@ -895,7 +1422,7 @@ async function startServer() {
             firebaseDecoded.email_verified === false ||
             !firebaseDecoded.email
           ) {
-            return res.status(403).json({
+            return res.status(401).json({
               error: 'Only verified Google Sign-In is permitted on Vendora. Non-Google authentication providers are disabled.',
             });
           }
@@ -956,15 +1483,21 @@ async function startServer() {
           : (result.isNewUser ? 'Welcome to Vendora! Please complete your store profile to begin selling.' : 'Welcome back!'),
       });
     } catch (err: any) {
-      console.error('Google auth endpoint error:', err);
-      const msg = err.message || 'Google authentication failed';
-      const statusCode =
+      const msg = err?.message || 'Google authentication failed';
+      const isExpectedPolicyOrTokenRejection =
         msg.includes('permanently restricted') ||
         msg.includes('permanently deleted') ||
         msg.includes('unverified') ||
-        msg.includes('Only Google')
-          ? 403
-          : 401;
+        msg.includes('Only Google') ||
+        msg.includes('Invalid or expired') ||
+        msg.includes('mismatch') ||
+        msg.includes('verification required');
+      if (isExpectedPolicyOrTokenRejection) {
+        console.warn('Google auth rejected:', msg);
+      } else {
+        console.error('Google auth endpoint error:', err);
+      }
+      const statusCode = isExpectedPolicyOrTokenRejection ? 401 : 401;
       res.status(statusCode).json({ error: msg });
     }
   });
@@ -1078,7 +1611,7 @@ async function startServer() {
       '/api/seller/register',
     ],
     (_req, res) => {
-      res.status(403).json({
+      res.status(401).json({
         error: 'Email, password, and OTP authentication are permanently disabled. Sign in with Google only.',
       });
     }
@@ -1123,7 +1656,7 @@ async function startServer() {
     const updates: any = {};
     if (shopName) updates.shopName = shopName.trim();
     if (description !== undefined) updates.description = description;
-    if (logoUrl !== undefined) updates.logoUrl = logoUrl;
+    if (logoUrl !== undefined) updates.logoUrl = typeof logoUrl === 'string' ? logoUrl.trim() : '';
     if (contactPhone !== undefined) updates.contactPhone = contactPhone;
     if (location !== undefined) updates.location = location;
     if (country !== undefined) updates.country = country;
@@ -1145,6 +1678,137 @@ async function startServer() {
     const updated = await db.updateSeller(seller.id, updates);
     res.json(updated);
   });
+
+  // Upload / change store profile picture permanently in Supabase Storage (and persist URL on seller record)
+  app.post(
+    '/api/seller/store-picture',
+    requireAuth as express.RequestHandler,
+    (req: AuthenticatedRequest, res) => {
+      if (req.user?.isBanned) {
+        return res.status(401).json({ error: 'Banned accounts cannot update store profile pictures.' });
+      }
+
+      uploadStorePicture.single('image')(req, res, async (err: any) => {
+        if (err instanceof multer.MulterError) {
+          if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(400).json({ error: 'File too large. Maximum allowed size is 5 MB.' });
+          }
+          return res.status(400).json({ error: `Upload error: ${err.message}` });
+        } else if (err) {
+          return res.status(400).json({ error: err.message || 'Store picture upload failed' });
+        }
+
+        const file = req.file;
+        if (!file || !file.buffer) {
+          return res.status(400).json({ error: 'No image file provided for store profile picture' });
+        }
+
+        try {
+          const seller = req.seller || db.getSellerByUserId(req.user!.id);
+          const ownerKey = seller ? seller.id : `user_${req.user!.id}`;
+          const safeUserKey = `user_${req.user!.id}`.replace(/[^a-zA-Z0-9_-]/g, '');
+          const requestedPrev = typeof req.body?.previousUrl === 'string' ? req.body.previousUrl.trim() : '';
+          let previousUrl: string | null = seller?.logoUrl || null;
+
+          if (!seller && requestedPrev) {
+            const sbPath = extractSupabaseObjectPath(requestedPrev);
+            if (sbPath && sbPath.startsWith(`sellers/${safeUserKey}/`)) {
+              previousUrl = requestedPrev;
+            } else if (requestedPrev.includes(`/uploads/store_${safeUserKey}_`)) {
+              const oldFilename = requestedPrev.split('/uploads/').pop()?.split('?')[0];
+              if (oldFilename) {
+                await cloudSqlRepo.deleteUploadedImage(oldFilename).catch(() => {});
+                const localFile = path.join(uploadsDir, path.basename(oldFilename));
+                if (fs.existsSync(localFile)) {
+                  fs.unlinkSync(localFile);
+                }
+              }
+            }
+          }
+
+          const uploaded = await uploadStoreProfilePicture({
+            ownerKey,
+            sellerIdForFallback: seller ? seller.id : req.user!.id,
+            buffer: file.buffer,
+            originalName: file.originalname,
+            mimeType: file.mimetype,
+            previousUrl,
+          });
+
+          if (seller) {
+            const updatedSeller = await db.updateSeller(seller.id, { logoUrl: uploaded.url });
+            return res.json({
+              success: true,
+              logoUrl: uploaded.url,
+              storageProvider: uploaded.storageProvider,
+              seller: updatedSeller,
+              message: 'Store profile picture saved successfully.',
+            });
+          }
+
+          return res.json({
+            success: true,
+            logoUrl: uploaded.url,
+            storageProvider: uploaded.storageProvider,
+            seller: null,
+            message: 'Store profile picture uploaded successfully.',
+          });
+        } catch (uploadErr: any) {
+          console.error('Store picture upload failed:', uploadErr);
+          return res.status(500).json({ error: uploadErr.message || 'Failed to upload store profile picture' });
+        }
+      });
+    }
+  );
+
+  // Remove store profile picture cleanly from seller profile and storage bucket
+  app.delete(
+    '/api/seller/store-picture',
+    requireAuth as express.RequestHandler,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const seller = req.seller || db.getSellerByUserId(req.user!.id);
+        if (seller) {
+          const updatedSeller = await db.updateSeller(seller.id, { logoUrl: '' });
+          return res.json({
+            success: true,
+            seller: updatedSeller,
+            message: 'Store profile picture removed.',
+          });
+        }
+
+        const pendingUrl = typeof req.body?.url === 'string'
+          ? req.body.url
+          : (typeof req.query?.url === 'string' ? req.query.url : '');
+
+        if (pendingUrl) {
+          const safeUserKey = `user_${req.user!.id}`.replace(/[^a-zA-Z0-9_-]/g, '');
+          const sbPath = extractSupabaseObjectPath(pendingUrl);
+          if (sbPath && sbPath.startsWith(`sellers/${safeUserKey}/`)) {
+            await deleteStoreProfilePicture(pendingUrl);
+          } else if (pendingUrl.includes(`/uploads/store_${safeUserKey}_`)) {
+            const filename = pendingUrl.split('/uploads/').pop()?.split('?')[0];
+            if (filename) {
+              await cloudSqlRepo.deleteUploadedImage(filename).catch(() => {});
+              const localFile = path.join(uploadsDir, path.basename(filename));
+              if (fs.existsSync(localFile)) {
+                fs.unlinkSync(localFile);
+              }
+            }
+          }
+        }
+
+        return res.json({
+          success: true,
+          seller: null,
+          message: 'Store profile picture removed.',
+        });
+      } catch (err: any) {
+        console.error('Failed removing store profile picture:', err);
+        return res.status(500).json({ error: err.message || 'Failed to remove store profile picture' });
+      }
+    }
+  );
 
   // Get my products
   app.get('/api/seller/products', requireAuth as express.RequestHandler, async (req: AuthenticatedRequest, res) => {
@@ -1171,7 +1835,7 @@ async function startServer() {
     (req: AuthenticatedRequest, res) => {
       const seller = req.seller || db.getSellerByUserId(req.user!.id);
       if (!seller && !isOwnerAdmin(req.user!)) {
-        return res.status(403).json({ error: 'Only authorized sellers can upload product images' });
+        return res.status(401).json({ error: 'Only authorized sellers can upload product images' });
       }
 
       uploadImages.array('images', 8)(req, res, async (err: any) => {
@@ -1250,12 +1914,12 @@ async function startServer() {
         const isOwner = isOwnerAdmin(req.user!);
 
         if (!seller && !isOwner) {
-          return res.status(403).json({ error: 'Not authorized' });
+          return res.status(401).json({ error: 'Not authorized' });
         }
 
         const record = await cloudSqlRepo.getUploadedImage(safeFilename);
         if (record && !isOwner && seller && record.sellerId !== seller.id) {
-          return res.status(403).json({ error: 'You do not have permission to delete this image' });
+          return res.status(401).json({ error: 'You do not have permission to delete this image' });
         }
 
         // Delete from Cloud SQL
@@ -1398,7 +2062,7 @@ async function startServer() {
 
       res.json(updated);
     } catch (err: any) {
-      res.status(403).json({ error: err.message || 'Failed to update product' });
+      res.status(400).json({ error: err.message || 'Failed to update product' });
     }
   });
 
@@ -1486,7 +2150,7 @@ async function startServer() {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.json({ success: true, message: 'Product deleted permanently' });
     } catch (err: any) {
-      const status = err.message?.startsWith('Unauthorized') ? 403 : 500;
+      const status = err.message?.startsWith('Unauthorized') ? 401 : 500;
       res.status(status).json({ error: err.message || 'Failed to delete product permanently' });
     }
   });
@@ -1627,7 +2291,7 @@ async function startServer() {
         return res.status(404).json({ error: 'Account not found' });
       }
       if (targetUser.isOwner || targetUser.email.toLowerCase().trim() === AUTHORIZED_OWNER_EMAIL.toLowerCase()) {
-        return res.status(403).json({ error: 'The authorized admin account cannot be deleted.' });
+        return res.status(423).json({ error: 'The authorized admin account cannot be deleted.' });
       }
       const deleted = await db.deleteUser(req.params.id, req.user?.email || 'Marketplace Administrator');
       if (!deleted) {
@@ -1636,7 +2300,7 @@ async function startServer() {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.json({ success: true, message: 'Account and associated records permanently deleted' });
     } catch (err: any) {
-      const status = err.message?.includes('prohibited') ? 403 : 400;
+      const status = err.message?.includes('prohibited') ? 423 : 400;
       res.status(status).json({ error: err.message || 'Failed to delete user' });
     }
   });
@@ -2163,7 +2827,10 @@ async function startServer() {
       appType: 'spa',
     });
     app.use(vite.middlewares);
+    // Fallback for direct <img src="/src/assets/..."> paths not handled by Vite
+    app.use('/src/assets', express.static(path.resolve(__dirname, 'src/assets')));
   } else {
+    app.use('/src/assets', express.static(path.resolve(__dirname, 'src/assets')));
     app.use(
       express.static(path.resolve(__dirname, 'dist'), {
         setHeaders: (res, filePath) => {

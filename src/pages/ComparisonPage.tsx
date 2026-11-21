@@ -1,10 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Trash2, Scale, ShoppingBag, MapPin, CheckCircle, ExternalLink, MessageCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  Trash2,
+  Scale,
+  ShoppingBag,
+  MapPin,
+  CheckCircle2,
+  MessageCircle,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { useNavigation } from '../context/NavigationContext';
 import { preferencesStorage } from '../utils/preferences';
 import { api } from '../services/api';
 import { Product } from '../types';
-import { formatCurrency, buildWhatsappUrl, generateSellerWhatsappMessage } from '../utils/whatsapp';
+import { formatCurrency, buildWhatsappUrl } from '../utils/whatsapp';
+import { Card } from '@/src/components/ui/card';
+import { Button } from '@/src/components/ui/button';
+import { Badge } from '@/src/components/ui/badge';
+import { Skeleton } from '@/src/components/ui/skeleton';
 
 export const ComparisonPage: React.FC = () => {
   const { navigate } = useNavigation();
@@ -42,24 +55,27 @@ export const ComparisonPage: React.FC = () => {
 
   const handleRemove = (productId: string) => {
     preferencesStorage.toggleComparison(productId);
+    toast.success('Removed from comparison');
   };
 
   const handleClear = () => {
     preferencesStorage.clearComparison();
     setProducts([]);
+    toast.success('Comparison cleared');
   };
 
   const handleWhatsAppContact = (product: Product) => {
     if (!product.seller?.whatsappNumber) return;
 
-    // Track analytics event
-    api.trackAnalyticsEvent({
-      eventType: 'whatsapp_click',
-      sellerId: product.sellerId,
-      productId: product.id,
-      productName: product.name,
-      visitorId: preferencesStorage.getVisitorId(),
-    }).catch(() => null);
+    api
+      .trackAnalyticsEvent({
+        eventType: 'whatsapp_click',
+        sellerId: product.sellerId,
+        productId: product.id,
+        productName: product.name,
+        visitorId: preferencesStorage.getVisitorId(),
+      })
+      .catch(() => null);
 
     const productUrl = `${window.location.origin}/products/${product.slug || product.id}`;
     const text = `Hello ${product.seller.shopName}, I am contacting you from Vendora regarding "${product.name}" (${formatCurrency(product.price)}). Link: ${productUrl}. Is this still available?`;
@@ -70,111 +86,101 @@ export const ComparisonPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E5E4DF]">
         <div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => navigate('/products')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-stone-900 transition-colors mb-2 cursor-pointer"
+            className="-ml-2 mb-2"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Continue Shopping</span>
-          </button>
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
+          </Button>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EFEEE9] border border-[#E5E4DF] text-[#141519] flex items-center justify-center shrink-0">
               <Scale className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
+              <h1 className="font-display text-2xl font-bold text-[#141519] tracking-tight">
                 Product Comparison
               </h1>
-              <p className="text-xs text-stone-500">
-                Compare specs, pricing, and merchant details side-by-side (up to 4 items)
+              <p className="text-xs text-[#575B66]">
+                Contrast specifications, prices, and merchant locations side-by-side (up to 4 items)
               </p>
             </div>
           </div>
         </div>
 
         {products.length > 0 && (
-          <button
-            type="button"
-            onClick={handleClear}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors cursor-pointer"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={handleClear}>
             <Trash2 className="w-3.5 h-3.5" />
             <span>Clear Comparison</span>
-          </button>
+          </Button>
         )}
       </div>
 
-      {/* Content */}
       {isLoading ? (
-        <div className="py-20 text-center">
-          <div className="w-8 h-8 border-2 border-stone-300 border-t-stone-900 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs text-stone-500">Loading compared items...</p>
-        </div>
+        <Skeleton className="h-96 w-full rounded-2xl" />
       ) : products.length === 0 ? (
-        <div className="py-24 text-center max-w-sm mx-auto space-y-4">
-          <div className="w-16 h-16 rounded-3xl bg-stone-100 text-stone-300 flex items-center justify-center mx-auto">
-            <Scale className="w-8 h-8" />
+        <Card className="p-12 text-center max-w-md mx-auto space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#F2F1ED] text-[#8E929E] flex items-center justify-center mx-auto">
+            <Scale className="w-7 h-7" />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-stone-900">No items selected for comparison</h3>
-            <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-              When viewing products, tap the "Compare" button on any listing to contrast specifications, prices, and seller locations side-by-side.
+          <div className="space-y-1">
+            <h3 className="font-display text-base font-bold text-[#141519]">
+              No items selected for comparison
+            </h3>
+            <p className="text-xs sm:text-sm text-[#575B66] leading-relaxed">
+              Tap the Compare button on any product card to contrast specs, prices, and merchant stores side-by-side.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/products')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-          >
+          <Button type="button" variant="emerald" onClick={() => navigate('/products')}>
             <ShoppingBag className="w-4 h-4" />
-            <span>Browse Products to Compare</span>
-          </button>
-        </div>
+            <span>Browse Products</span>
+          </Button>
+        </Card>
       ) : (
-        <div className="mt-8 overflow-x-auto pb-4">
-          <div className="min-w-[640px] border border-stone-200 rounded-3xl bg-white overflow-hidden shadow-xs">
+        <div className="overflow-x-auto pb-4">
+          <Card className="min-w-[660px] overflow-hidden">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-stone-200 bg-stone-50/70">
-                  <th className="p-4 w-44 font-bold text-stone-500 uppercase tracking-wider text-[10px]">
-                    Attribute
-                  </th>
+                <tr className="border-b border-[#E5E4DF] bg-[#F8F8F6]">
+                  <th className="p-4 w-44 font-semibold text-[#575B66]">Attribute</th>
                   {products.map((p) => (
-                    <th key={p.id} className="p-4 font-bold text-stone-900 text-center relative min-w-[200px]">
+                    <th key={p.id} className="p-4 font-bold text-[#141519] text-center relative min-w-[200px]">
                       <button
                         type="button"
                         onClick={() => handleRemove(p.id)}
-                        className="absolute top-2 right-2 p-1 text-stone-400 hover:text-rose-600 rounded-full hover:bg-stone-100 transition-colors cursor-pointer"
+                        className="absolute top-3 right-3 p-1.5 text-[#8E929E] hover:text-rose-600 rounded-lg hover:bg-white transition-colors"
                         title="Remove from comparison"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                      <div className="aspect-square w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-2xl bg-stone-100 overflow-hidden mb-2.5 border border-stone-200">
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-xl bg-[#F3F2EE] overflow-hidden mb-3 border border-[#E5E4DF]">
                         <img
                           src={p.imageUrl}
                           alt={p.name}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
                       </div>
-                      <h4
+                      <button
+                        type="button"
                         onClick={() => navigate(`/products/${p.slug || p.id}`)}
-                        className="font-bold text-stone-900 hover:underline cursor-pointer line-clamp-2 text-xs"
+                        className="font-display font-bold text-[#141519] hover:text-[#0B6B50] hover:underline line-clamp-2 text-xs sm:text-sm"
                       >
                         {p.name}
-                      </h4>
+                      </button>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
-                {/* Price */}
+              <tbody className="divide-y divide-[#F0EFEA]">
                 <tr>
-                  <td className="p-4 font-bold text-stone-700 bg-stone-50/40">Price</td>
+                  <td className="p-4 font-semibold text-[#575B66] bg-[#F8F8F6]/60">Price</td>
                   {products.map((p) => {
                     const hasDiscount = p.previousPrice && p.previousPrice > p.price;
                     const discountPercent = hasDiscount
@@ -182,17 +188,15 @@ export const ComparisonPage: React.FC = () => {
                       : 0;
                     return (
                       <td key={p.id} className="p-4 text-center">
-                        <div className="font-extrabold text-stone-900 text-sm">
+                        <div className="font-sans font-semibold text-[#141519] text-sm tabular-nums">
                           {formatCurrency(p.price)}
                         </div>
                         {hasDiscount && (
-                          <div className="flex items-center justify-center gap-1.5 mt-0.5">
-                            <span className="text-[10px] text-stone-400 line-through">
+                          <div className="flex items-center justify-center gap-1.5 mt-1">
+                            <span className="text-[11px] text-[#8E929E] line-through tabular-nums">
                               {formatCurrency(p.previousPrice!)}
                             </span>
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded">
-                              -{discountPercent}%
-                            </span>
+                            <Badge variant="emerald">-{discountPercent}%</Badge>
                           </div>
                         )}
                       </td>
@@ -200,95 +204,89 @@ export const ComparisonPage: React.FC = () => {
                   })}
                 </tr>
 
-                {/* Stock Status */}
                 <tr>
-                  <td className="p-4 font-bold text-stone-700 bg-stone-50/40">Availability</td>
+                  <td className="p-4 font-semibold text-[#575B66] bg-[#F8F8F6]/60">Availability</td>
                   {products.map((p) => {
                     const isOut = p.availabilityStatus === 'out_of_stock' || p.stockQuantity <= 0;
-                    const isLimited = p.availabilityStatus === 'limited_stock' || (p.stockQuantity > 0 && p.stockQuantity <= 3);
+                    const isLimited =
+                      p.availabilityStatus === 'limited_stock' ||
+                      (p.stockQuantity > 0 && p.stockQuantity <= 3);
                     return (
                       <td key={p.id} className="p-4 text-center">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            isOut
-                              ? 'bg-rose-100 text-rose-700'
-                              : isLimited
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-emerald-100 text-emerald-800'
-                          }`}
+                        <Badge
+                          variant={isOut ? 'destructive' : isLimited ? 'amber' : 'emerald'}
                         >
                           {isOut ? 'Out of Stock' : isLimited ? 'Limited Stock' : 'In Stock'}
-                        </span>
+                        </Badge>
                       </td>
                     );
                   })}
                 </tr>
 
-                {/* Category */}
                 <tr>
-                  <td className="p-4 font-bold text-stone-700 bg-stone-50/40">Category</td>
+                  <td className="p-4 font-semibold text-[#575B66] bg-[#F8F8F6]/60">Category</td>
                   {products.map((p) => (
-                    <td key={p.id} className="p-4 text-center text-stone-600">
+                    <td key={p.id} className="p-4 text-center text-[#575B66]">
                       {p.category?.name || 'General'}
                     </td>
                   ))}
                 </tr>
 
-                {/* Seller & Location */}
                 <tr>
-                  <td className="p-4 font-bold text-stone-700 bg-stone-50/40">Seller &amp; Store</td>
+                  <td className="p-4 font-semibold text-[#575B66] bg-[#F8F8F6]/60">Seller &amp; Location</td>
                   {products.map((p) => (
                     <td key={p.id} className="p-4 text-center">
                       <div className="flex items-center justify-center gap-1">
-                        <span
+                        <button
+                          type="button"
                           onClick={() => p.seller?.slug && navigate(`/shops/${p.seller.slug}`)}
-                          className="font-bold text-stone-900 hover:underline cursor-pointer"
+                          className="font-semibold text-[#141519] hover:text-[#0B6B50] hover:underline"
                         >
                           {p.seller?.shopName || 'Marketplace Seller'}
-                        </span>
+                        </button>
                         {p.seller?.approvalStatus === 'approved' && (
-                          <span title="Verified Merchant" className="inline-flex">
-                            <CheckCircle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-100 shrink-0" />
-                          </span>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#0B6B50] shrink-0" />
                         )}
                       </div>
-                      <div className="flex items-center justify-center gap-1 text-[11px] text-stone-500 mt-1">
-                        <MapPin className="w-3 h-3 text-stone-400" />
-                        <span>{p.city || p.state || p.seller?.city || p.seller?.state || 'Nigeria'}</span>
+                      <div className="flex items-center justify-center gap-1 text-[11px] text-[#575B66] mt-1">
+                        <MapPin className="w-3 h-3 text-[#0B6B50]" />
+                        <span>
+                          {p.city || p.state || p.seller?.city || p.seller?.state || 'Nigeria'}
+                        </span>
                       </div>
                     </td>
                   ))}
                 </tr>
 
-                {/* Description */}
                 <tr>
-                  <td className="p-4 font-bold text-stone-700 bg-stone-50/40">Description</td>
+                  <td className="p-4 font-semibold text-[#575B66] bg-[#F8F8F6]/60">Description</td>
                   {products.map((p) => (
-                    <td key={p.id} className="p-4 text-stone-600 text-xs leading-relaxed text-left">
-                      <p className="line-clamp-4">{p.description || 'No detailed description provided.'}</p>
+                    <td key={p.id} className="p-4 text-[#575B66] text-xs leading-relaxed text-left">
+                      <p className="line-clamp-4">{p.description || 'No description provided.'}</p>
                     </td>
                   ))}
                 </tr>
 
-                {/* Action button */}
                 <tr>
-                  <td className="p-4 font-bold text-stone-700 bg-stone-50/40">Buy / Contact</td>
+                  <td className="p-4 font-semibold text-[#575B66] bg-[#F8F8F6]/60">Order Action</td>
                   {products.map((p) => (
                     <td key={p.id} className="p-4 text-center">
-                      <button
+                      <Button
                         type="button"
+                        variant="emerald"
+                        size="sm"
                         onClick={() => handleWhatsAppContact(p)}
-                        className="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>Buy on WhatsApp</span>
-                      </button>
+                      </Button>
                     </td>
                   ))}
                 </tr>
               </tbody>
             </table>
-          </div>
+          </Card>
         </div>
       )}
     </div>

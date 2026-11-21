@@ -1,21 +1,17 @@
 import React, { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
   ChevronDown,
   ChevronUp,
   HelpCircle,
-  ShoppingBag,
-  Store,
-  ShieldCheck,
-  MessageSquare,
-  CreditCard,
-  SlidersHorizontal,
-  FileText,
-  AlertTriangle,
   ArrowRight,
-  ExternalLink,
 } from 'lucide-react';
 import { useNavigation } from '../context/NavigationContext';
+import { Button } from '@/src/components/ui/button';
+import { Card } from '@/src/components/ui/card';
+import { Badge } from '@/src/components/ui/badge';
+import { Input } from '@/src/components/ui/input';
 
 interface FAQItem {
   id: string;
@@ -29,7 +25,7 @@ export const FAQPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({
-    'gen-1': true, // Keep first question expanded by default
+    'gen-1': true,
   });
 
   const categories = [
@@ -48,7 +44,6 @@ export const FAQPage: React.FC = () => {
 
   const faqData: FAQItem[] = useMemo(
     () => [
-      // 1. General Questions
       {
         id: 'gen-1',
         category: 'General Questions',
@@ -70,8 +65,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'Yes. Vendora features vetted merchants and delivery across all 36 Nigerian states and the Federal Capital Territory (Abuja). You can filter products by state, city, or LGA to discover artisans in your immediate area.',
       },
-
-      // 2. Buyer Questions
       {
         id: 'buy-1',
         category: 'Buyer Questions',
@@ -100,8 +93,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'No. Every visitor has their own completely isolated favorites and wishlist storage. Neither other visitors nor logged-in merchants or administrators can view or access your private saved items.',
       },
-
-      // 3. Merchant Questions
       {
         id: 'merch-1',
         category: 'Merchant Questions',
@@ -123,8 +114,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'Click "Sign In" on the navigation bar, authenticate with your Google account, and complete your basic store details (shop name, description, WhatsApp number, and store city). Once reviewed, you can start listing products.',
       },
-
-      // 4. Account & Google Login
       {
         id: 'acc-1',
         category: 'Account & Google Login',
@@ -146,8 +135,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'Never. Your merchant profile, store settings, product listings, images, and reviews are permanently linked to your Google identity in our database. Logging back in with the same Google account restores your exact store immediately.',
       },
-
-      // 5. Products & Listings
       {
         id: 'prod-1',
         category: 'Products & Listings',
@@ -169,8 +156,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'Sellers can manage inventory quantities from their seller dashboard. When stock reaches zero or is marked out of stock, the product detail page clearly indicates "Out of Stock" to prevent duplicate customer orders.',
       },
-
-      // 6. WhatsApp & Ordering
       {
         id: 'wa-1',
         category: 'WhatsApp & Ordering',
@@ -192,8 +177,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'Yes! That is one of the main advantages of Vendora. You can send custom sizing, color preferences, fabric specifications, or delivery deadlines directly in your WhatsApp conversation with the artisan.',
       },
-
-      // 7. Payments & Transactions
       {
         id: 'pay-1',
         category: 'Payments & Transactions',
@@ -215,8 +198,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'Shipping fees depend on your location and the merchant studio location. Because orders are completed on WhatsApp, merchants provide exact courier rates (such as GIG Logistics, DHL, or local dispatch) directly to you.',
       },
-
-      // 8. Store Management
       {
         id: 'store-1',
         category: 'Store Management',
@@ -231,8 +212,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'Yes. The Seller Dashboard includes a live analytics overview showing product views, customer visits, and WhatsApp order inquiries generated through your Vendora storefront.',
       },
-
-      // 9. Security & Account Verification
       {
         id: 'sec-1',
         category: 'Security & Verification',
@@ -254,8 +233,6 @@ export const FAQPage: React.FC = () => {
         answer:
           'No. Vendora maintains permanent server-side ban records tied to verified identities and contact numbers. Permanently banned users cannot log in or register new merchant profiles.',
       },
-
-      // 10. Reports & Complaints
       {
         id: 'rep-1',
         category: 'Reports & Complaints',
@@ -274,11 +251,9 @@ export const FAQPage: React.FC = () => {
     []
   );
 
-  // Filter questions based on search query and category
   const filteredFAQs = useMemo(() => {
     return faqData.filter((item) => {
-      const matchesCategory =
-        selectedCategory === 'All' || item.category === selectedCategory;
+      const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !q ||
@@ -306,7 +281,6 @@ export const FAQPage: React.FC = () => {
     setExpandedIds({});
   };
 
-  // Group filtered questions by category
   const groupedFAQs = useMemo(() => {
     const groups: Record<string, FAQItem[]> = {};
     for (const item of filteredFAQs) {
@@ -322,42 +296,42 @@ export const FAQPage: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
       {/* Page Header */}
       <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 text-stone-700 text-xs font-semibold">
-          <HelpCircle className="w-3.5 h-3.5 text-stone-500" />
+        <Badge variant="secondary" className="mx-auto">
+          <HelpCircle className="w-3.5 h-3.5 text-[#0B6B50]" />
           <span>Help &amp; Knowledge Base</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 tracking-tight">
+        </Badge>
+        <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#141519] tracking-tight">
           Frequently Asked Questions
         </h1>
-        <p className="text-xs sm:text-sm text-stone-500 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#575B66] leading-relaxed">
           Quick, clear answers to common questions about buying, selling, WhatsApp ordering, and accounts on Vendora.
         </p>
       </div>
 
       {/* Search Bar */}
       <div className="relative max-w-xl mx-auto">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
-        <input
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E929E] pointer-events-none" />
+        <Input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search questions (e.g. WhatsApp, payment, account, delivery)..."
-          className="w-full pl-11 pr-4 py-3 bg-white border border-stone-200 rounded-2xl text-xs sm:text-sm text-stone-900 placeholder-stone-400 shadow-2xs focus:outline-hidden focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
+          className="h-12 pl-11 pr-16 rounded-2xl bg-white"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400 hover:text-stone-700 cursor-pointer"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#575B66] hover:text-[#141519] cursor-pointer"
           >
             Clear
           </button>
         )}
       </div>
 
-      {/* Category Filter Pills */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+      {/* Category Filter Strip */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat;
             const count =
@@ -366,47 +340,45 @@ export const FAQPage: React.FC = () => {
                 : faqData.filter((i) => i.category === cat).length;
 
             return (
-              <button
+              <Button
                 key={cat}
                 type="button"
+                size="sm"
+                variant={isSelected ? 'default' : 'secondary'}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-stone-900 text-white shadow-xs'
-                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                }`}
+                className="rounded-xl whitespace-nowrap"
               >
                 <span>{cat}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isSelected ? 'bg-stone-700 text-white' : 'bg-stone-200 text-stone-700'
+                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold tabular-nums ${
+                    isSelected ? 'bg-white/20 text-white' : 'bg-[#E5E4DF] text-[#575B66]'
                   }`}
                 >
                   {count}
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>
 
-        {/* Action Bar (Results count + Expand/Collapse) */}
-        <div className="flex items-center justify-between text-xs text-stone-500 pt-2 border-t border-stone-200">
+        <div className="flex items-center justify-between text-xs text-[#575B66] pt-2 border-t border-[#E5E4DF]">
           <span>
-            Showing <strong>{filteredFAQs.length}</strong> {filteredFAQs.length === 1 ? 'question' : 'questions'}
+            Showing <strong className="text-[#141519] tabular-nums">{filteredFAQs.length}</strong>{' '}
+            {filteredFAQs.length === 1 ? 'question' : 'questions'}
           </span>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={expandAll}
-              className="hover:text-stone-900 font-semibold cursor-pointer"
+              className="hover:text-[#141519] font-semibold cursor-pointer"
             >
               Expand All
             </button>
-            <span>·</span>
+            <span className="text-[#D4D2CB]">·</span>
             <button
               type="button"
               onClick={collapseAll}
-              className="hover:text-stone-900 font-semibold cursor-pointer"
+              className="hover:text-[#141519] font-semibold cursor-pointer"
             >
               Collapse All
             </button>
@@ -417,27 +389,29 @@ export const FAQPage: React.FC = () => {
       {/* FAQ Accordion List */}
       <div className="space-y-6">
         {filteredFAQs.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl border border-stone-200 p-8 space-y-3">
-            <HelpCircle className="w-10 h-10 text-stone-300 mx-auto" />
-            <h3 className="text-base font-bold text-stone-900">No matching questions found</h3>
-            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+          <Card className="text-center py-16 px-8 space-y-3">
+            <HelpCircle className="w-10 h-10 text-[#D4D2CB] mx-auto" />
+            <h3 className="font-display text-base font-bold text-[#141519]">
+              No matching questions found
+            </h3>
+            <p className="text-xs sm:text-sm text-[#575B66] max-w-sm mx-auto">
               Try searching with different terms or select a different category above.
             </p>
-            <button
+            <Button
               type="button"
+              size="sm"
               onClick={() => {
                 setSearchQuery('');
                 setSelectedCategory('All');
               }}
-              className="px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 transition-colors cursor-pointer"
             >
               Reset Filters
-            </button>
-          </div>
+            </Button>
+          </Card>
         ) : (
           Object.entries(groupedFAQs).map(([categoryName, items]) => (
             <div key={categoryName} className="space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-stone-500 px-1">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#575B66] px-1">
                 {categoryName}
               </h2>
 
@@ -445,38 +419,47 @@ export const FAQPage: React.FC = () => {
                 {items.map((item) => {
                   const isExpanded = !!expandedIds[item.id];
                   return (
-                    <div
-                      key={item.id}
-                      className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-2xs transition-all"
-                    >
+                    <Card key={item.id} className="overflow-hidden">
                       <button
                         type="button"
                         onClick={() => toggleExpand(item.id)}
-                        className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left hover:bg-stone-50/50 cursor-pointer transition-colors"
+                        className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left hover:bg-[#F8F8F6] cursor-pointer transition-colors"
                         aria-expanded={isExpanded}
                       >
-                        <span className="text-xs sm:text-sm font-bold text-stone-900 leading-snug">
+                        <span className="font-display text-xs sm:text-sm font-bold text-[#141519] leading-snug">
                           {item.question}
                         </span>
                         <div
-                          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-transform ${
-                            isExpanded ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                            isExpanded
+                              ? 'bg-[#141519] text-white'
+                              : 'bg-[#F2F1ED] text-[#575B66]'
                           }`}
                         >
                           {isExpanded ? (
-                            <ChevronUp className="w-3.5 h-3.5" />
+                            <ChevronUp className="w-4 h-4" />
                           ) : (
-                            <ChevronDown className="w-3.5 h-3.5" />
+                            <ChevronDown className="w-4 h-4" />
                           )}
                         </div>
                       </button>
 
-                      {isExpanded && (
-                        <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-1 text-xs sm:text-sm text-stone-600 leading-relaxed border-t border-stone-100 bg-stone-50/30">
-                          {item.answer}
-                        </div>
-                      )}
-                    </div>
+                      <AnimatePresence initial={false}>
+                        {isExpanded && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.18 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 text-xs sm:text-sm text-[#575B66] leading-relaxed border-t border-[#EFEEE9] bg-[#F8F8F6]/60">
+                              {item.answer}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </Card>
                   );
                 })}
               </div>
@@ -486,22 +469,26 @@ export const FAQPage: React.FC = () => {
       </div>
 
       {/* Support CTA Box */}
-      <div className="bg-stone-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
+      <div className="bg-[#141519] text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left shadow-md">
         <div className="space-y-1">
-          <h3 className="text-base sm:text-lg font-bold">Have a question not listed here?</h3>
-          <p className="text-xs text-stone-400 max-w-md">
-            Our support desk and merchant coordinators are ready to assist with orders, store setup, or inquiries.
+          <h3 className="font-display text-base sm:text-lg font-bold">
+            Have a question not listed here?
+          </h3>
+          <p className="text-xs sm:text-sm text-[#C7CAD3] max-w-md">
+            Vendora AI and our merchant coordinators are ready to assist with orders, store setup, or inquiries.
           </p>
         </div>
 
-        <button
+        <Button
           type="button"
-          onClick={() => navigate('/contact')}
-          className="px-5 py-2.5 bg-white text-stone-900 hover:bg-stone-100 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
+          variant="emerald"
+          size="lg"
+          onClick={() => navigate('/support')}
+          className="shrink-0"
         >
-          <span>Contact Support</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+          <span>Open Customer Support</span>
+          <ArrowRight className="w-4 h-4" />
+        </Button>
       </div>
     </div>
   );

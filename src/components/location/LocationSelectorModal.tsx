@@ -2,7 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { useLocation } from '../../context/LocationContext';
 import { useNavigation } from '../../context/NavigationContext';
 import { NIGERIAN_STATES } from '../../utils/nigeria-locations';
-import { MapPin, X, Check, RotateCcw, Search, Building2, Globe } from 'lucide-react';
+import { MapPin, Check, RotateCcw, Search, Building2, Globe } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/src/components/ui/dialog';
+import { Button } from '@/src/components/ui/button';
+import { Input } from '@/src/components/ui/input';
+import { Label } from '@/src/components/ui/label';
 
 export const LocationSelectorModal: React.FC = () => {
   const {
@@ -20,7 +30,6 @@ export const LocationSelectorModal: React.FC = () => {
   const [selectedCity, setSelectedCity] = useState(location?.city || '');
   const [selectedLga, setSelectedLga] = useState(location?.lga || '');
 
-  // Sync modal state with active location whenever modal opens
   useEffect(() => {
     if (location) {
       setSelectedState(location.state || '');
@@ -32,8 +41,6 @@ export const LocationSelectorModal: React.FC = () => {
       setSelectedLga('');
     }
   }, [location, isLocationModalOpen]);
-
-  if (!isLocationModalOpen) return null;
 
   const currentStateObj = NIGERIAN_STATES.find(
     (s) => s.name.toLowerCase() === selectedState.toLowerCase()
@@ -61,7 +68,6 @@ export const LocationSelectorModal: React.FC = () => {
     });
 
     closeLocationModal();
-    // Navigate to products catalog to show matching results
     navigate('/products');
   };
 
@@ -73,53 +79,39 @@ export const LocationSelectorModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div
-        className="bg-white rounded-2xl shadow-2xl border border-stone-200 max-w-lg w-full overflow-hidden"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="location-modal-title"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100 bg-stone-50">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shadow-xs">
+    <Dialog open={isLocationModalOpen} onOpenChange={(open) => !open && closeLocationModal()}>
+      <DialogContent className="max-w-lg p-0 overflow-hidden">
+        <DialogHeader className="px-6 py-4 border-b border-[#E5E4DF] bg-[#F8F8F6] pr-12">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#EBF7F2] text-[#0B6B50] flex items-center justify-center shrink-0">
               <MapPin className="w-5 h-5" />
             </div>
             <div>
-              <h2 id="location-modal-title" className="text-base font-bold text-stone-900">
-                Select Your Location
-              </h2>
-              <p className="text-xs text-stone-500">Discover products and merchant stores in your area</p>
+              <DialogTitle>Select Your Location</DialogTitle>
+              <DialogDescription>
+                Discover products and merchant stores across Nigeria
+              </DialogDescription>
             </div>
           </div>
-          <button
-            onClick={closeLocationModal}
-            className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer"
-            aria-label="Close modal"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        </DialogHeader>
 
         <div className="p-6 space-y-5">
-          {/* Active Location Indicator */}
           {location && (
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm">
-              <div className="flex items-center gap-2 text-emerald-950">
-                <Check className="w-4 h-4 text-emerald-700 shrink-0" />
-                <span>
-                  Currently filtering by:{' '}
-                  <strong className="font-bold text-emerald-950">
-                    {location.formattedLocation || `${location.city ? `${location.city}, ` : ''}${location.state}`}
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#EBF7F2] border border-[#BFE3D5] text-xs sm:text-sm">
+              <div className="flex items-center gap-2 text-[#095741] min-w-0">
+                <Check className="w-4 h-4 shrink-0" />
+                <span className="truncate">
+                  Active filter:{' '}
+                  <strong>
+                    {location.formattedLocation ||
+                      `${location.city ? `${location.city}, ` : ''}${location.state}`}
                   </strong>
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleClearLocation}
-                className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 flex items-center gap-1 hover:underline ml-2 shrink-0 cursor-pointer"
-                title="Reset location preference"
+                className="text-xs font-semibold text-[#0B6B50] hover:underline flex items-center gap-1 ml-2 shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset</span>
@@ -127,35 +119,34 @@ export const LocationSelectorModal: React.FC = () => {
             </div>
           )}
 
-          {/* Location Selection Form */}
           <form onSubmit={handleSearchProducts} className="space-y-4">
             <div className="space-y-3.5">
-              {/* Country Selection */}
-              <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Globe className="w-3.5 h-3.5 text-stone-500" />
+              <div className="space-y-1.5">
+                <Label className="flex items-center gap-1.5 text-[#575B66]">
+                  <Globe className="w-3.5 h-3.5" />
                   <span>Country</span>
-                </label>
+                </Label>
                 <select
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white text-stone-900 font-medium cursor-pointer"
+                  className="flex h-10 w-full rounded-xl border border-[#E5E4DF] bg-[#F8F8F6] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#141519] focus:bg-white focus:border-[#0B6B50] focus:outline-none"
                 >
                   <option value="Nigeria">Nigeria</option>
                 </select>
               </div>
 
-              {/* State Selection (36 States + Federal Capital Territory) */}
-              <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-stone-500" />
-                  <span>State / Territory <span className="text-rose-600">*</span></span>
-                </label>
+              <div className="space-y-1.5">
+                <Label className="flex items-center gap-1.5 text-[#575B66]">
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>
+                    State / Territory <span className="text-rose-600">*</span>
+                  </span>
+                </Label>
                 <select
                   value={selectedState}
                   onChange={handleStateChange}
                   required
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white text-stone-900 font-semibold cursor-pointer"
+                  className="flex h-10 w-full rounded-xl border border-[#E5E4DF] bg-[#F8F8F6] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#141519] focus:bg-white focus:border-[#0B6B50] focus:outline-none"
                 >
                   <option value="">Select State or FCT (e.g. Lagos, Abuja, Rivers)...</option>
                   {NIGERIAN_STATES.map((st) => (
@@ -166,17 +157,16 @@ export const LocationSelectorModal: React.FC = () => {
                 </select>
               </div>
 
-              {/* City / Town Selection */}
-              <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                  City or Town {selectedState && <span className="text-stone-400 font-normal">(Optional)</span>}
-                </label>
+              <div className="space-y-1.5">
+                <Label className="text-[#575B66]">
+                  City or Town {selectedState && <span className="font-normal text-[#8E929E]">(Optional)</span>}
+                </Label>
                 {availableCities.length > 0 ? (
                   <select
                     value={selectedCity}
                     onChange={(e) => setSelectedCity(e.target.value)}
                     disabled={!selectedState}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white text-stone-900 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="flex h-10 w-full rounded-xl border border-[#E5E4DF] bg-[#F8F8F6] px-3.5 py-2 text-xs sm:text-sm text-[#141519] focus:bg-white focus:border-[#0B6B50] focus:outline-none disabled:opacity-50"
                   >
                     <option value="">All cities in {selectedState || 'selected state'}</option>
                     {availableCities.map((city) => (
@@ -186,28 +176,29 @@ export const LocationSelectorModal: React.FC = () => {
                     ))}
                   </select>
                 ) : (
-                  <input
+                  <Input
                     type="text"
                     value={selectedCity}
                     onChange={(e) => setSelectedCity(e.target.value)}
                     disabled={!selectedState}
-                    placeholder={selectedState ? `Enter city or town in ${selectedState}` : 'First choose a state above'}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white text-stone-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                    placeholder={
+                      selectedState ? `Enter city or town in ${selectedState}` : 'Choose a state first'
+                    }
                   />
                 )}
               </div>
 
-              {/* Local Government Area (LGA) */}
-              <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                  Local Government Area (LGA) {selectedState && <span className="text-stone-400 font-normal">(Optional)</span>}
-                </label>
+              <div className="space-y-1.5">
+                <Label className="text-[#575B66]">
+                  Local Government Area (LGA){' '}
+                  {selectedState && <span className="font-normal text-[#8E929E]">(Optional)</span>}
+                </Label>
                 {availableLgas.length > 0 ? (
                   <select
                     value={selectedLga}
                     onChange={(e) => setSelectedLga(e.target.value)}
                     disabled={!selectedState}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white text-stone-900 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="flex h-10 w-full rounded-xl border border-[#E5E4DF] bg-[#F8F8F6] px-3.5 py-2 text-xs sm:text-sm text-[#141519] focus:bg-white focus:border-[#0B6B50] focus:outline-none disabled:opacity-50"
                   >
                     <option value="">All LGAs in {selectedState || 'selected state'}</option>
                     {availableLgas.map((lga) => (
@@ -217,39 +208,31 @@ export const LocationSelectorModal: React.FC = () => {
                     ))}
                   </select>
                 ) : (
-                  <input
+                  <Input
                     type="text"
                     value={selectedLga}
                     onChange={(e) => setSelectedLga(e.target.value)}
                     disabled={!selectedState}
-                    placeholder={selectedState ? `Enter LGA in ${selectedState}` : 'First choose a state above'}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white text-stone-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                    placeholder={
+                      selectedState ? `Enter LGA in ${selectedState}` : 'Choose a state first'
+                    }
                   />
                 )}
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="pt-3 flex items-center justify-end gap-3 border-t border-stone-100">
-              <button
-                type="button"
-                onClick={closeLocationModal}
-                className="px-4 py-2.5 text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-xl transition-colors cursor-pointer"
-              >
+            <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-[#E5E4DF]">
+              <Button type="button" variant="ghost" onClick={closeLocationModal}>
                 Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={!selectedState}
-                className="flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 active:bg-black rounded-xl shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
+              </Button>
+              <Button type="submit" variant="emerald" disabled={!selectedState}>
                 <Search className="w-4 h-4" />
                 <span>Search Products</span>
-              </button>
+              </Button>
             </div>
           </form>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

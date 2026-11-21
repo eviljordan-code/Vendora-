@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import {
   ChevronDown,
   ArrowUpNarrowWide,
@@ -8,6 +8,15 @@ import {
   Check,
   Navigation,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from '@/src/components/ui/dropdown-menu';
+import { Button } from '@/src/components/ui/button';
 
 export interface SortOption {
   value: string;
@@ -22,7 +31,7 @@ export const SORT_OPTIONS: SortOption[] = [
     value: '',
     label: 'Featured & Curated',
     shortLabel: 'Featured',
-    description: 'Hand-picked market highlights',
+    description: 'Highlighted marketplace listings',
     icon: Sparkles,
   },
   {
@@ -35,22 +44,22 @@ export const SORT_OPTIONS: SortOption[] = [
   {
     value: 'price_asc',
     label: 'Price: Low to High',
-    shortLabel: 'Price: Low → High',
-    description: 'Affordable finds first',
+    shortLabel: 'Low to High',
+    description: 'Most affordable finds first',
     icon: ArrowUpNarrowWide,
   },
   {
     value: 'price_desc',
     label: 'Price: High to Low',
-    shortLabel: 'Price: High → Low',
-    description: 'Luxury & investment pieces',
+    shortLabel: 'High to Low',
+    description: 'Premium listings first',
     icon: ArrowDownWideNarrow,
   },
   {
     value: 'newest',
     label: 'Newest Arrivals',
     shortLabel: 'Newest',
-    description: 'Recently listed by makers',
+    description: 'Recently published items',
     icon: Clock,
   },
 ];
@@ -66,141 +75,71 @@ export const ProductSortDropdown: React.FC<ProductSortDropdownProps> = ({
   onChange,
   className = '',
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  const currentOption =
-    SORT_OPTIONS.find((opt) => opt.value === value) || SORT_OPTIONS[0];
-
+  const currentOption = SORT_OPTIONS.find((opt) => opt.value === value) || SORT_OPTIONS[0];
   const IconComponent = currentOption.icon;
 
-  // Close when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    }
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isOpen]);
-
-  // Handle escape key
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false);
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  const handleSelect = (sortValue: string) => {
-    onChange(sortValue);
-    setIsOpen(false);
-  };
-
   return (
-    <div ref={dropdownRef} className={`relative inline-block text-left ${className}`}>
-      {/* Trigger Button */}
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        className={`flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
-          isOpen
-            ? 'bg-stone-900 text-white border-stone-900 shadow-sm'
-            : value
-            ? 'bg-stone-900 text-white border-stone-900 hover:bg-stone-850'
-            : 'bg-white text-stone-700 border-stone-200 hover:border-stone-300 hover:bg-stone-50'
-        }`}
-      >
-        <IconComponent
-          className={`w-3.5 h-3.5 shrink-0 ${
-            isOpen || value ? 'text-amber-300' : 'text-stone-500'
-          }`}
-        />
-        <span className="whitespace-nowrap">
-          <span className="hidden sm:inline text-stone-400 font-normal mr-1">
-            Sort:
-          </span>
-          {currentOption.shortLabel}
-        </span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
+    <div className={className}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant={value ? 'default' : 'outline'}
+            className="h-10 px-3.5 text-xs font-semibold gap-2"
+          >
+            <IconComponent
+              className={`w-3.5 h-3.5 shrink-0 ${value ? 'text-[#34D399]' : 'text-[#575B66]'}`}
+            />
+            <span>
+              <span className="hidden sm:inline opacity-70 font-normal mr-1">Sort:</span>
+              {currentOption.shortLabel}
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
+          </Button>
+        </DropdownMenuTrigger>
 
-      {/* Dropdown Menu Panel */}
-      {isOpen && (
-        <div
-          role="listbox"
-          tabIndex={-1}
-          className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-stone-200 py-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-150 origin-top-right focus:outline-none"
-        >
-          <div className="px-3.5 py-2 border-b border-stone-100 text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+        <DropdownMenuContent align="end" className="w-64 p-1.5">
+          <DropdownMenuLabel className="text-[11px] font-semibold text-[#575B66]">
             Sort Products By
-          </div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {SORT_OPTIONS.map((option) => {
+            const isSelected = option.value === value;
+            const OptionIcon = option.icon;
 
-          <div className="p-1 space-y-0.5">
-            {SORT_OPTIONS.map((option) => {
-              const isSelected = option.value === value;
-              const OptionIcon = option.icon;
-
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => handleSelect(option.value)}
-                  className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+            return (
+              <DropdownMenuItem
+                key={option.value}
+                onClick={() => onChange(option.value)}
+                className={`items-start gap-3 py-2.5 ${
+                  isSelected ? 'bg-[#EBF7F2] text-[#095741]' : ''
+                }`}
+              >
+                <div
+                  className={`mt-0.5 p-1.5 rounded-lg shrink-0 ${
                     isSelected
-                      ? 'bg-stone-100/90 text-stone-950 font-semibold'
-                      : 'hover:bg-stone-50 text-stone-700 font-medium'
+                      ? 'bg-[#0B6B50] text-white'
+                      : 'bg-[#F2F1ED] text-[#575B66]'
                   }`}
                 >
-                  <div
-                    className={`mt-0.5 p-1 rounded-md shrink-0 ${
-                      isSelected
-                        ? 'bg-stone-900 text-white'
-                        : 'bg-stone-100 text-stone-500'
-                    }`}
-                  >
-                    <OptionIcon className="w-3.5 h-3.5" />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-stone-900 block truncate">
-                        {option.label}
-                      </span>
-                      {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 ml-1" />
-                      )}
-                    </div>
-                    <span className="text-[11px] text-stone-500 block leading-tight mt-0.5">
-                      {option.description}
+                  <OptionIcon className="w-3.5 h-3.5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#141519] truncate">
+                      {option.label}
                     </span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#0B6B50] shrink-0" />}
                   </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                  <span className="text-[11px] text-[#575B66] block mt-0.5 leading-snug">
+                    {option.description}
+                  </span>
+                </div>
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 };

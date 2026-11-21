@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigation } from '../context/NavigationContext';
-import { supabase, isSupabaseConfigured, syncServerSupabaseConfig } from '../lib/supabase';
+import { supabase, syncServerSupabaseConfig } from '../lib/supabase';
 import { authStorage } from '../services/api';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Card } from '@/src/components/ui/card';
+import { Button } from '@/src/components/ui/button';
 
 export const AuthCallbackPage: React.FC = () => {
   const { loginWithGoogle, refreshAuth } = useAuth();
@@ -17,7 +20,6 @@ export const AuthCallbackPage: React.FC = () => {
 
     const processOAuthCallback = async () => {
       try {
-        // 1. Check for error in query or hash
         const urlParams = new URLSearchParams(window.location.search);
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
 
@@ -29,10 +31,8 @@ export const AuthCallbackPage: React.FC = () => {
           throw new Error(errorDescription || error || 'Google authentication was declined or failed.');
         }
 
-        // 2. Ensure Supabase config is synchronized
         await syncServerSupabaseConfig();
 
-        // 3. If Supabase is configured, check for active Supabase session or PKCE code
         if (supabase) {
           const authCode = urlParams.get('code');
           if (authCode) {
@@ -56,7 +56,9 @@ export const AuthCallbackPage: React.FC = () => {
 
             if (provider !== 'google' && !googleIdentity) {
               await supabase.auth.signOut();
-              throw new Error('Only Google Sign-In is permitted on Vendora. Non-Google authentication is disabled.');
+              throw new Error(
+                'Only Google Sign-In is permitted on Vendora. Non-Google authentication is disabled.'
+              );
             }
 
             const res = await loginWithGoogle({
@@ -66,7 +68,6 @@ export const AuthCallbackPage: React.FC = () => {
             if (!isMounted) return;
             setStatus('success');
 
-            // Notify opener if in popup
             if (window.opener) {
               window.opener.postMessage(
                 {
@@ -83,7 +84,6 @@ export const AuthCallbackPage: React.FC = () => {
               return;
             }
 
-            // Redirect based on role
             setTimeout(() => {
               if (res.user.role === 'admin' && res.user.isOwner) {
                 navigate('/admin');
@@ -95,7 +95,6 @@ export const AuthCallbackPage: React.FC = () => {
           }
         }
 
-        // 3. Fallback: check localStorage token or query code
         const existingToken = authStorage.getToken();
         if (existingToken) {
           await refreshAuth();
@@ -105,7 +104,6 @@ export const AuthCallbackPage: React.FC = () => {
           return;
         }
 
-        // If no credentials found
         throw new Error('No authentication tokens were received from the Google authorization server.');
       } catch (err: any) {
         console.error('Authentication callback error:', err);
@@ -134,60 +132,66 @@ export const AuthCallbackPage: React.FC = () => {
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">
-      <div className="max-w-md w-full bg-white rounded-3xl border border-stone-200 p-8 text-center shadow-xl">
-        {status === 'processing' && (
-          <div className="space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
-              <Loader2 className="w-7 h-7 animate-spin" />
-            </div>
-            <h2 className="text-xl font-bold text-stone-900 tracking-tight">
-              Verifying Google Authentication
-            </h2>
-            <p className="text-xs text-stone-500 leading-relaxed max-w-sm mx-auto">
-              Connecting to your account, checking permissions, and restoring your store dashboard...
-            </p>
-          </div>
-        )}
-
-        {status === 'success' && (
-          <div className="space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
-              <CheckCircle2 className="w-7 h-7" />
-            </div>
-            <h2 className="text-xl font-bold text-stone-900 tracking-tight">
-              Sign-In Successful!
-            </h2>
-            <p className="text-xs text-emerald-700 font-medium">
-              Authentication verified. Redirecting you to your marketplace dashboard...
-            </p>
-          </div>
-        )}
-
-        {status === 'error' && (
-          <div className="space-y-5">
-            <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
-              <AlertCircle className="w-7 h-7" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-stone-900 tracking-tight">
-                Authentication Error
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="max-w-md w-full"
+      >
+        <Card className="rounded-3xl p-8 text-center shadow-lg">
+          {status === 'processing' && (
+            <div className="space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+                <Loader2 className="w-7 h-7 animate-spin" />
+              </div>
+              <h2 className="font-display text-xl font-bold text-[#141519] tracking-tight">
+                Verifying Google Authentication
               </h2>
-              <p className="text-xs text-rose-600 mt-2 bg-rose-50 border border-rose-200 rounded-xl p-3 leading-relaxed">
-                {errorMessage}
+              <p className="text-xs sm:text-sm text-[#575B66] leading-relaxed max-w-sm mx-auto">
+                Connecting to your account, checking permissions, and restoring your store dashboard...
               </p>
             </div>
-            <div className="pt-2">
-              <button
+          )}
+
+          {status === 'success' && (
+            <div className="space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-[#EBF7F2] text-[#0B6B50] flex items-center justify-center mx-auto border border-[#BFE3D5]">
+                <CheckCircle2 className="w-7 h-7" />
+              </div>
+              <h2 className="font-display text-xl font-bold text-[#141519] tracking-tight">
+                Sign-In Successful
+              </h2>
+              <p className="text-xs sm:text-sm text-[#095741] font-medium">
+                Authentication verified. Redirecting you to your marketplace dashboard...
+              </p>
+            </div>
+          )}
+
+          {status === 'error' && (
+            <div className="space-y-5">
+              <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
+                <AlertCircle className="w-7 h-7" />
+              </div>
+              <div>
+                <h2 className="font-display text-xl font-bold text-[#141519] tracking-tight">
+                  Authentication Error
+                </h2>
+                <p className="text-xs text-rose-700 mt-2 bg-rose-50 border border-rose-200 rounded-xl p-3 leading-relaxed">
+                  {errorMessage}
+                </p>
+              </div>
+              <Button
                 type="button"
+                size="lg"
                 onClick={() => navigate('/login')}
-                className="w-full py-2.5 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 transition-colors cursor-pointer"
+                className="w-full"
               >
                 Return to Sign In
-              </button>
+              </Button>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </Card>
+      </motion.div>
     </div>
   );
 };

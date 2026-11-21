@@ -67,7 +67,7 @@ if (!self.define) {
     });
   };
 }
-define(['./workbox-5b5e5399'], (function (workbox) { 'use strict';
+define(['./workbox-60f90841'], (function (workbox) { 'use strict';
 
   self.skipWaiting();
   workbox.clientsClaim();
@@ -77,14 +77,11 @@ define(['./workbox-5b5e5399'], (function (workbox) { 'use strict';
    * See https://goo.gl/S9QRab
    */
   workbox.precacheAndRoute([{
-    "url": "/index.html",
-    "revision": "0.vlf1seejr88"
+    "url": "suppress-warnings.js",
+    "revision": "d41d8cd98f00b204e9800998ecf8427e"
   }], {});
   workbox.cleanupOutdatedCaches();
-  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
-    allowlist: [/^\/$/],
-    denylist: [/^\/api\//, /^\/uploads\//, /^\/auth\/callback/, /^\/manifest\.webmanifest$/]
-  }));
+  workbox.registerRoute(/^https?:\/\/[^/]+\/(?:_aistudio-iframe\.js|__aistudio_internal_control_plane\/|warmup\.html).*/i, new workbox.NetworkOnly(), 'GET');
   workbox.registerRoute(/^https?:\/\/[^/]+\/api\/.*/i, new workbox.NetworkOnly(), 'GET');
   workbox.registerRoute(/^https?:\/\/[^/]+\/auth\/.*/i, new workbox.NetworkOnly(), 'GET');
   workbox.registerRoute(/^https:\/\/accounts\.google\.com\/.*/i, new workbox.NetworkOnly(), 'GET');

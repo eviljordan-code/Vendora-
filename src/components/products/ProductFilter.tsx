@@ -1,9 +1,12 @@
 import React from 'react';
-import { Search, X, SlidersHorizontal, MapPin, RotateCcw, Store } from 'lucide-react';
+import { Search, X, SlidersHorizontal, MapPin, Store } from 'lucide-react';
 import { Category, Seller } from '../../types';
 import { ProductSortDropdown } from './ProductSortDropdown';
 import { NIGERIAN_STATES } from '../../utils/nigeria-locations';
 import { useLocation } from '../../context/LocationContext';
+import { Card } from '@/src/components/ui/card';
+import { Input } from '@/src/components/ui/input';
+import { Button } from '@/src/components/ui/button';
 
 interface ProductFilterProps {
   categories: Category[];
@@ -80,55 +83,49 @@ export const ProductFilter: React.FC<ProductFilterProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-stone-200 p-4 mb-8 space-y-4 shadow-2xs">
-      {/* Top Search & Sort Row */}
+    <Card className="p-4 sm:p-5 mb-8 space-y-4">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        {/* Search Field */}
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
+          <Search className="w-4 h-4 text-[#8E929E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search products by name, city, state, or seller..."
-            className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-900 transition-all"
+            placeholder="Search products by name, city, state, or merchant..."
+            className="pl-10 pr-9"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E929E] hover:text-[#141519]"
+              aria-label="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Filter/Sort Dropdown & Reset */}
         <div className="flex items-center gap-2 shrink-0">
           <ProductSortDropdown value={sortBy} onChange={onSortChange} />
-
           {hasActiveFilters && (
-            <button
-              onClick={onReset}
-              className="px-2.5 py-2 text-xs font-semibold text-stone-600 hover:text-stone-950 transition-colors whitespace-nowrap cursor-pointer"
-            >
-              Clear filters
-            </button>
+            <Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-10">
+              Clear Filters
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Manual Location Selection & Merchant Bar */}
-      <div className="pt-2 border-t border-stone-100 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* State Selector */}
+      {/* Location & Merchant Filter Bar */}
+      <div className="pt-3 border-t border-[#F0EFEA] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-            <span className="font-semibold text-stone-700">State:</span>
+            <MapPin className="w-3.5 h-3.5 text-[#0B6B50] shrink-0" />
+            <span className="font-semibold text-[#575B66]">State:</span>
             <select
               value={selectedState}
               onChange={(e) => handleStateChange(e.target.value)}
-              className="px-2.5 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-emerald-700 cursor-pointer"
+              className="h-8.5 px-2.5 bg-[#F8F8F6] border border-[#E5E4DF] rounded-lg text-xs font-medium text-[#141519] focus:outline-none focus:border-[#0B6B50]"
             >
               <option value="">All Nigeria</option>
               {NIGERIAN_STATES.map((st) => (
@@ -139,15 +136,14 @@ export const ProductFilter: React.FC<ProductFilterProps> = ({
             </select>
           </div>
 
-          {/* Merchant Filter (if merchants available) */}
           {sellers.length > 0 && onSelectSeller && (
             <div className="flex items-center gap-1.5">
-              <Store className="w-3.5 h-3.5 text-stone-600 shrink-0" />
-              <span className="font-semibold text-stone-700">Merchant:</span>
+              <Store className="w-3.5 h-3.5 text-[#575B66] shrink-0" />
+              <span className="font-semibold text-[#575B66]">Merchant:</span>
               <select
                 value={selectedSellerId}
                 onChange={(e) => onSelectSeller(e.target.value)}
-                className="px-2.5 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-stone-900 cursor-pointer max-w-[160px] truncate"
+                className="h-8.5 px-2.5 bg-[#F8F8F6] border border-[#E5E4DF] rounded-lg text-xs font-medium text-[#141519] focus:outline-none focus:border-[#0B6B50] max-w-[165px] truncate"
               >
                 <option value="">All Merchants</option>
                 {sellers.map((s) => (
@@ -159,16 +155,15 @@ export const ProductFilter: React.FC<ProductFilterProps> = ({
             </div>
           )}
 
-          {/* City Selector (shown when state is selected) */}
           {selectedState && availableCities.length > 0 && onSelectCity && (
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-stone-700">City:</span>
+              <span className="font-semibold text-[#575B66]">City:</span>
               <select
                 value={selectedCity}
                 onChange={(e) => onSelectCity(e.target.value)}
-                className="px-2.5 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-emerald-700 cursor-pointer"
+                className="h-8.5 px-2.5 bg-[#F8F8F6] border border-[#E5E4DF] rounded-lg text-xs font-medium text-[#141519] focus:outline-none focus:border-[#0B6B50]"
               >
-                <option value="">All Cities in {selectedState}</option>
+                <option value="">All Cities</option>
                 {availableCities.map((city) => (
                   <option key={city} value={city}>
                     {city}
@@ -178,14 +173,13 @@ export const ProductFilter: React.FC<ProductFilterProps> = ({
             </div>
           )}
 
-          {/* LGA Selector (shown when state is selected) */}
           {selectedState && availableLgas.length > 0 && onSelectLga && (
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-stone-700">LGA:</span>
+              <span className="font-semibold text-[#575B66]">LGA:</span>
               <select
                 value={selectedLga}
                 onChange={(e) => onSelectLga(e.target.value)}
-                className="px-2.5 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-emerald-700 cursor-pointer"
+                className="h-8.5 px-2.5 bg-[#F8F8F6] border border-[#E5E4DF] rounded-lg text-xs font-medium text-[#141519] focus:outline-none focus:border-[#0B6B50]"
               >
                 <option value="">All LGAs</option>
                 {availableLgas.map((lga) => (
@@ -198,50 +192,48 @@ export const ProductFilter: React.FC<ProductFilterProps> = ({
           )}
         </div>
 
-        {/* Current Active Location Preference Pill */}
         <div className="flex items-center gap-2">
           {location ? (
-            <div className="flex items-center gap-1.5 text-emerald-900 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60 font-medium">
-              <span className="truncate max-w-[200px]">
-                📍 {location.formattedLocation || `${location.city ? `${location.city}, ` : ''}${location.state}`}
+            <div className="flex items-center gap-2 text-[#095741] bg-[#EBF7F2] px-3 py-1.5 rounded-lg border border-[#BFE3D5] font-medium">
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate max-w-[190px]">
+                {location.formattedLocation ||
+                  `${location.city ? `${location.city}, ` : ''}${location.state}`}
               </span>
               <button
                 type="button"
                 onClick={openLocationModal}
-                className="text-[11px] font-bold text-emerald-800 hover:text-emerald-950 underline ml-1 cursor-pointer"
+                className="font-bold text-[#0B6B50] hover:underline"
               >
                 Change
               </button>
               <button
                 type="button"
                 onClick={clearLocation}
-                className="text-[11px] text-stone-500 hover:text-stone-800 ml-1 cursor-pointer"
-                title="Clear location filter"
+                className="text-[#575B66] hover:text-[#141519]"
+                aria-label="Clear saved location"
               >
-                <X className="w-3 h-3" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={openLocationModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <MapPin className="w-3.5 h-3.5 text-emerald-700" />
+            <Button type="button" variant="secondary" size="sm" onClick={openLocationModal}>
+              <MapPin className="w-3.5 h-3.5 text-[#0B6B50]" />
               <span>Choose Location</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Category Segmented Buttons */}
-      <div className="pt-2 border-t border-stone-100 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      {/* Category Filter Buttons */}
+      <div className="pt-3 border-t border-[#F0EFEA] flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
         <button
+          type="button"
           onClick={() => onSelectCategory('')}
-          className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+          className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 transition-colors ${
             !selectedCategory
-              ? 'bg-stone-900 text-white shadow-xs'
-              : 'bg-stone-100 text-stone-600 hover:text-stone-900'
+              ? 'bg-[#141519] text-white'
+              : 'bg-[#F2F1ED] text-[#575B66] hover:text-[#141519]'
           }`}
         >
           All Categories
@@ -249,11 +241,12 @@ export const ProductFilter: React.FC<ProductFilterProps> = ({
         {categories.map((cat) => (
           <button
             key={cat.id}
+            type="button"
             onClick={() => onSelectCategory(cat.slug)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 transition-colors ${
               selectedCategory === cat.slug
-                ? 'bg-stone-900 text-white shadow-xs'
-                : 'bg-stone-100 text-stone-600 hover:text-stone-900'
+                ? 'bg-[#141519] text-white'
+                : 'bg-[#F2F1ED] text-[#575B66] hover:text-[#141519]'
             }`}
           >
             {cat.name}
@@ -261,32 +254,33 @@ export const ProductFilter: React.FC<ProductFilterProps> = ({
         ))}
       </div>
 
-      {/* Price Range Filter & Results Counter */}
-      <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+      {/* Price Range & Result Count */}
+      <div className="pt-3 border-t border-[#F0EFEA] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-stone-400" />
-          <span className="font-medium text-stone-600">Price (₦):</span>
-          <input
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[#8E929E]" />
+          <span className="font-semibold text-[#575B66]">Price Range (₦):</span>
+          <Input
             type="number"
             placeholder="Min"
             value={minPrice}
             onChange={(e) => onPriceChange(e.target.value, maxPrice)}
-            className="w-20 px-2 py-1 bg-stone-50 border border-stone-200 rounded text-stone-800 text-xs focus:outline-none focus:border-stone-900 tabular-nums"
+            className="w-24 h-8.5 px-2.5 text-xs tabular-nums"
           />
-          <span className="text-stone-400">-</span>
-          <input
+          <span className="text-[#8E929E]">–</span>
+          <Input
             type="number"
             placeholder="Max"
             value={maxPrice}
             onChange={(e) => onPriceChange(minPrice, e.target.value)}
-            className="w-20 px-2 py-1 bg-stone-50 border border-stone-200 rounded text-stone-800 text-xs focus:outline-none focus:border-stone-900 tabular-nums"
+            className="w-24 h-8.5 px-2.5 text-xs tabular-nums"
           />
         </div>
 
-        <div className="text-stone-500 font-medium tabular-nums">
-          Showing {totalResults} available {totalResults === 1 ? 'product' : 'products'}
+        <div className="text-[#575B66] font-medium tabular-nums">
+          Showing <strong className="text-[#141519]">{totalResults}</strong> available{' '}
+          {totalResults === 1 ? 'product' : 'products'}
         </div>
       </div>
-    </div>
+    </Card>
   );
 };

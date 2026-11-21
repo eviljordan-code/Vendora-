@@ -78,7 +78,7 @@ export class CloudSqlRepository {
           shopName: seller.shopName,
           slug: seller.slug,
           description: seller.description || '',
-          logoUrl: seller.logoUrl,
+          logoUrl: seller.logoUrl || null,
           contactPhone: seller.contactPhone,
           whatsappNumber: seller.whatsappNumber,
           location: seller.location,
@@ -111,7 +111,7 @@ export class CloudSqlRepository {
             shopName: seller.shopName,
             slug: seller.slug,
             description: seller.description || '',
-            logoUrl: seller.logoUrl,
+            logoUrl: seller.logoUrl || null,
             contactPhone: seller.contactPhone,
             whatsappNumber: seller.whatsappNumber,
             location: seller.location,
@@ -434,6 +434,16 @@ export class CloudSqlRepository {
    */
   async upsertApplication(app: SellerApplication): Promise<void> {
     try {
+      const parentUser = await db
+        .select({ id: schema.users.id })
+        .from(schema.users)
+        .where(eq(schema.users.id, app.ownerUserId))
+        .limit(1);
+
+      if (parentUser.length === 0) {
+        return;
+      }
+
       await db
         .insert(schema.sellerApplications)
         .values({
@@ -441,21 +451,26 @@ export class CloudSqlRepository {
           ownerUserId: app.ownerUserId,
           requestedShopName: app.requestedShopName,
           requestedWhatsapp: app.requestedWhatsapp,
-          requestedContactPhone: app.requestedContactPhone,
-          requestedLocation: app.requestedLocation,
+          requestedContactPhone: app.requestedContactPhone || null,
+          requestedLocation: app.requestedLocation || null,
           requestedDescription: app.requestedDescription || '',
-          contactEmail: app.contactEmail,
+          contactEmail: (app.contactEmail || '').toLowerCase().trim(),
           applicationStatus: app.applicationStatus,
-          reviewNotes: app.reviewNotes,
-          reviewedBy: app.reviewedBy,
+          reviewNotes: app.reviewNotes || null,
+          reviewedBy: app.reviewedBy || null,
           reviewedAt: app.reviewedAt ? new Date(app.reviewedAt) : null,
         })
         .onConflictDoUpdate({
           target: schema.sellerApplications.id,
           set: {
+            requestedShopName: app.requestedShopName,
+            requestedWhatsapp: app.requestedWhatsapp,
+            requestedContactPhone: app.requestedContactPhone || null,
+            requestedLocation: app.requestedLocation || null,
+            requestedDescription: app.requestedDescription || '',
             applicationStatus: app.applicationStatus,
-            reviewNotes: app.reviewNotes,
-            reviewedBy: app.reviewedBy,
+            reviewNotes: app.reviewNotes || null,
+            reviewedBy: app.reviewedBy || null,
             reviewedAt: app.reviewedAt ? new Date(app.reviewedAt) : null,
           },
         });

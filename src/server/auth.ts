@@ -200,7 +200,7 @@ export function authMiddleware(req: AuthenticatedRequest, res: Response, next: N
   // Enforce server-side ban protection across all authenticated requests
   if (user.isBanned || db.isIdentityBanned(user.email, user.googleId).isBanned) {
     db.deleteUserSessions(user.id);
-    return res.status(403).json({
+    return res.status(401).json({
       error: 'Your account has been permanently restricted from Vendora by the marketplace administrator.',
       isBanned: true,
       banReason: user.banReason || 'Policy violations and seller misconduct',
@@ -234,16 +234,16 @@ export function requireApprovedSeller(req: AuthenticatedRequest, res: Response, 
   }
 
   if (req.user.role !== 'seller' && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Access restricted to registered sellers' });
+    return res.status(401).json({ error: 'Access restricted to registered sellers' });
   }
 
   if (req.user.role === 'seller') {
     const seller = db.getSellerByUserId(req.user.id);
     if (!seller) {
-      return res.status(403).json({ error: 'Seller profile not found' });
+      return res.status(404).json({ error: 'Seller profile not found' });
     }
     if (seller.approvalStatus !== 'approved') {
-      return res.status(403).json({
+      return res.status(423).json({
         error: `Your seller account is currently ${seller.approvalStatus}. You cannot publish or modify products until the marketplace owner approves your account.`,
         approvalStatus: seller.approvalStatus,
         statusNotes: seller.statusNotes,
@@ -264,7 +264,7 @@ export function requireOwnerAdmin(req: AuthenticatedRequest, res: Response, next
   }
 
   if (!isOwnerAdmin(req.user)) {
-    return res.status(403).json({
+    return res.status(401).json({
       error: 'Access denied: Administrative privileges required.',
     });
   }

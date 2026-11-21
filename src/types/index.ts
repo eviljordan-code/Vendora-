@@ -417,4 +417,77 @@ export interface AdminAccountRecord extends User {
   seller?: Partial<Seller> | null;
 }
 
+export type SupportUserType = 'guest_customer' | 'authenticated_vendor';
+
+export type SupportComplaintCategory =
+  | 'order_issue'
+  | 'vendor_complaint'
+  | 'customer_complaint'
+  | 'payment_dispute'
+  | 'account_store_issue'
+  | 'technical_bug'
+  | 'product_listing_issue'
+  | 'other';
+
+export type SupportEmailDeliveryStatus = 'pending' | 'delivered' | 'failed';
+
+export interface SupportAttachment {
+  url: string;
+  name: string;
+  mimeType: string;
+  size: number;
+}
+
+export interface SupportChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  intent?: 'question' | 'complaint' | 'escalation_request';
+}
+
+export interface SupportComplaintDraft {
+  category: SupportComplaintCategory;
+  description?: string;
+  productReference?: string;
+  vendorReference?: string;
+  reporterName?: string;
+  contactEmail?: string;
+}
+
+export interface SupportChatResponse {
+  conversationId: string;
+  guestSessionToken?: string;
+  reply: string;
+  intent: 'question' | 'complaint' | 'escalation_request';
+  shouldOfferComplaintForm: boolean;
+  readyToSubmitComplaint: boolean;
+  suggestedDraft?: SupportComplaintDraft;
+  missingComplaintDetails?: string[];
+  aiPowered: boolean;
+  aiNotice?: string;
+  messages: SupportChatMessage[];
+}
+
+export interface SupportComplaintRecord {
+  id: string;
+  referenceNumber: string;
+  userType: SupportUserType;
+  vendorUserId?: string | null;
+  vendorShopName?: string | null;
+  reporterName?: string | null;
+  contactEmail?: string | null;
+  category: SupportComplaintCategory;
+  description: string;
+  productReference?: string | null;
+  vendorReference?: string | null;
+  attachmentUrls: SupportAttachment[];
+  conversationId?: string | null;
+  status: string;
+  emailDeliveryStatus: SupportEmailDeliveryStatus;
+  emailError?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 

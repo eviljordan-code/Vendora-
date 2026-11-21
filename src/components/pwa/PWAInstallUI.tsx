@@ -11,9 +11,20 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
 import { usePWA } from '../../context/PWAContext';
 import { useNavigation } from '../../context/NavigationContext';
 import { VendoraIcon } from '../common/VendoraLogo';
+import { Card } from '@/src/components/ui/card';
+import { Button } from '@/src/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/src/components/ui/dialog';
 
 export const PWAInstallBanner: React.FC = () => {
   const { currentPath } = useNavigation();
@@ -28,73 +39,68 @@ export const PWAInstallBanner: React.FC = () => {
 
   const isHomepage = currentPath === '/' || currentPath === '';
 
-  // Only show the optional banner on the homepage; never inside Admin or OAuth callback
-  if (!shouldShowBanner || !isHomepage) {
-    return null;
-  }
-
   return (
-    <div
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-40 animate-in fade-in slide-in-from-bottom-4 duration-300"
-      role="dialog"
-      aria-label="Install Vendora"
-    >
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-2xl p-4 sm:p-5">
-        <div className="flex items-start gap-3.5">
-          <VendoraIcon sizeClass="w-11 h-11" />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-stone-900 tracking-tight">
-                Install Vendora
-              </h3>
-              <button
-                type="button"
-                onClick={dismissPrompt}
-                className="text-stone-400 hover:text-stone-700 p-0.5 rounded-lg cursor-pointer shrink-0"
-                aria-label="Dismiss install banner"
-              >
-                <X className="w-4 h-4" />
-              </button>
+    <AnimatePresence>
+      {shouldShowBanner && isHomepage && (
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-40"
+          role="region"
+          aria-label="Install Vendora"
+        >
+          <Card className="p-4 sm:p-5 shadow-xl border-[#E5E4DF]">
+            <div className="flex items-start gap-3.5">
+              <VendoraIcon sizeClass="w-11 h-11" />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-display text-sm font-bold text-[#141519] tracking-tight">
+                    Install Vendora
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={dismissPrompt}
+                    className="text-[#8E929E] hover:text-[#141519] p-1 rounded-lg"
+                    aria-label="Dismiss install banner"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-xs text-[#575B66] mt-1 leading-relaxed">
+                  Add Vendora to your home screen for fast access and a standalone app experience.
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-stone-600 mt-1 leading-relaxed">
-              Add Vendora to your home screen for quick access and a smooth app-like experience.
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={dismissPrompt}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors cursor-pointer"
-          >
-            Not Now
-          </button>
-
-          <button
-            type="button"
-            disabled={isPrompting}
-            onClick={triggerInstall}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 active:bg-black shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-          >
-            {isIOS ? (
-              <Smartphone className="w-3.5 h-3.5 text-amber-400" />
-            ) : (
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
-            )}
-            <span>
-              {isPrompting
-                ? 'Opening...'
-                : isInstallable
-                ? 'Install'
-                : isIOS
-                ? 'Add to Home Screen'
-                : 'Install'}
-            </span>
-          </button>
-        </div>
-      </div>
-    </div>
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={dismissPrompt}>
+                Not Now
+              </Button>
+              <Button
+                type="button"
+                variant="emerald"
+                size="sm"
+                disabled={isPrompting}
+                onClick={triggerInstall}
+              >
+                {isIOS ? <Smartphone className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+                <span>
+                  {isPrompting
+                    ? 'Opening...'
+                    : isInstallable
+                    ? 'Install'
+                    : isIOS
+                    ? 'Add to Home Screen'
+                    : 'Install'}
+                </span>
+              </Button>
+            </div>
+          </Card>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 
@@ -114,14 +120,13 @@ export const PWAInstallModal: React.FC = () => {
   } = usePWA();
   const [copiedLink, setCopiedLink] = useState(false);
 
-  if (!installGuideOpen) return null;
-
   const handleCopyUrl = async () => {
     try {
       const targetUrl = typeof window !== 'undefined' ? window.location.origin : '';
       if (targetUrl && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(targetUrl);
         setCopiedLink(true);
+        toast.success('Marketplace link copied');
         window.setTimeout(() => setCopiedLink(false), 2500);
       }
     } catch {
@@ -130,41 +135,26 @@ export const PWAInstallModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div
-        className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-stone-200 p-6 space-y-5 shadow-2xl animate-in slide-in-from-bottom-4 duration-200 max-h-[90vh] overflow-y-auto"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pwa-install-title"
-      >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3">
+    <Dialog open={installGuideOpen} onOpenChange={(open) => !open && closeInstallGuide()}>
+      <DialogContent className="max-w-md p-6">
+        <DialogHeader className="pr-8">
           <div className="flex items-center gap-3">
             <VendoraIcon sizeClass="w-11 h-11" />
             <div>
-              <h3 id="pwa-install-title" className="text-base font-extrabold text-stone-900">
+              <DialogTitle>
                 {isIOS ? 'Install Vendora on iPhone & iPad' : 'Install Vendora App'}
-              </h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              </DialogTitle>
+              <DialogDescription className="text-xs mt-0.5">
                 {isIOS
                   ? 'Add Vendora to your home screen via Safari'
                   : isAndroid
                   ? 'Add Vendora to your Android home screen'
                   : 'Install Vendora as a standalone desktop app'}
-              </p>
+              </DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={closeInstallGuide}
-            className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center cursor-pointer shrink-0"
-            aria-label="Close instructions"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        </DialogHeader>
 
-        {/* Embedded iframe preview notice */}
         {isEmbedded && (
           <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2.5 leading-relaxed">
             <div className="flex items-start gap-2">
@@ -174,55 +164,52 @@ export const PWAInstallModal: React.FC = () => {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <a
-                href={typeof window !== 'undefined' ? window.location.origin : '/'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-bold transition-colors"
-              >
-                <ExternalLink className="w-3 h-3" />
-                <span>Open in Browser Tab</span>
-              </a>
-              <button
-                type="button"
-                onClick={handleCopyUrl}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-stone-100 border border-amber-300 text-stone-800 text-[11px] font-semibold transition-colors cursor-pointer"
-              >
+              <Button asChild size="sm">
+                <a
+                  href={typeof window !== 'undefined' ? window.location.origin : '/'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open in Browser Tab</span>
+                </a>
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={handleCopyUrl}>
                 {copiedLink ? (
                   <>
-                    <Check className="w-3 h-3 text-emerald-700" />
-                    <span>Link Copied</span>
+                    <Check className="w-3.5 h-3.5 text-[#0B6B50]" />
+                    <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3 h-3" />
+                    <Copy className="w-3.5 h-3.5" />
                     <span>Copy Link</span>
                   </>
                 )}
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
-        {/* iOS Safari Flow */}
         {isIOS ? (
-          <>
-            <p className="text-xs text-stone-600 leading-relaxed bg-stone-50 border border-stone-200 rounded-xl p-3">
-              Apple iOS does not show a one-tap install popup. Follow these quick steps in Safari to install Vendora onto your Home Screen:
+          <div className="space-y-4">
+            <p className="text-xs text-[#575B66] leading-relaxed bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl p-3">
+              Apple iOS does not show a one-tap install popup. Follow these steps in Safari:
             </p>
 
             {!isIOSSafari && (
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2 leading-relaxed">
                 <ExternalLink className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                 <span>
-                  You appear to be using a non-Safari browser on iOS. Open Vendora in <strong>Safari</strong> to enable <strong>Add to Home Screen</strong>.
+                  Open Vendora in <strong>Safari</strong> on iOS to enable{' '}
+                  <strong>Add to Home Screen</strong>.
                 </span>
               </div>
             )}
 
-            <ol className="space-y-3 text-xs sm:text-sm text-stone-800">
+            <ol className="space-y-3 text-xs sm:text-sm text-[#141519]">
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   1
                 </span>
                 <span className="pt-0.5">
@@ -230,213 +217,158 @@ export const PWAInstallModal: React.FC = () => {
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   2
                 </span>
                 <span className="pt-0.5 flex flex-wrap items-center gap-1.5">
                   Tap the <strong>Share</strong> button
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-stone-800">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#F2F1ED] border border-[#E5E4DF]">
                     <Share className="w-3.5 h-3.5" />
                   </span>
-                  at the bottom or top toolbar of Safari.
+                  in Safari.
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   3
                 </span>
                 <span className="pt-0.5 flex flex-wrap items-center gap-1.5">
-                  Scroll down and tap <strong>Add to Home Screen</strong>
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-stone-800">
+                  Select <strong>Add to Home Screen</strong>
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#F2F1ED] border border-[#E5E4DF]">
                     <PlusSquare className="w-3.5 h-3.5" />
                   </span>
                   .
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   4
                 </span>
                 <span className="pt-0.5">
-                  Tap <strong>Add</strong> in the top-right corner to install Vendora.
+                  Tap <strong>Add</strong> in the top corner to confirm.
                 </span>
               </li>
             </ol>
-          </>
+          </div>
         ) : isAndroid ? (
-          /* Android fallback when beforeinstallprompt has not fired yet */
-          <>
-            <p className="text-xs text-stone-600 leading-relaxed bg-stone-50 border border-stone-200 rounded-xl p-3">
+          <div className="space-y-4">
+            <p className="text-xs text-[#575B66] leading-relaxed bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl p-3">
               {isInstallable
-                ? 'Your browser is ready to install Vendora. Tap Install Now below to launch the browser prompt.'
-                : 'Your browser did not open the automatic install dialog yet. You can install Vendora directly from your browser menu:'}
+                ? 'Your browser is ready to install Vendora. Tap Install Now below.'
+                : 'Install Vendora directly from your Android browser menu:'}
             </p>
-
-            <ol className="space-y-3 text-xs sm:text-sm text-stone-800">
+            <ol className="space-y-3 text-xs sm:text-sm text-[#141519]">
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   1
                 </span>
                 <span className="pt-0.5">
-                  Make sure Vendora is open in <strong>Chrome</strong>, <strong>Edge</strong>, or <strong>Samsung Internet</strong> (not an in-app browser).
+                  Open Vendora in <strong>Chrome</strong>, <strong>Edge</strong>, or{' '}
+                  <strong>Samsung Internet</strong>.
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   2
                 </span>
                 <span className="pt-0.5 flex flex-wrap items-center gap-1.5">
-                  Tap the browser menu button
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-stone-800">
+                  Tap the browser menu
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#F2F1ED] border border-[#E5E4DF]">
                     <MoreVertical className="w-3.5 h-3.5" />
                   </span>
-                  in the corner.
+                  .
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   3
                 </span>
                 <span className="pt-0.5">
-                  Select <strong>Add to Home screen</strong> or <strong>Install app</strong>, then tap <strong>Install</strong> to confirm.
+                  Select <strong>Add to Home screen</strong> or <strong>Install app</strong>.
                 </span>
               </li>
             </ol>
-          </>
+          </div>
         ) : browserKind === 'safari' ? (
-          /* Desktop Safari */
-          <>
-            <p className="text-xs text-stone-600 leading-relaxed bg-stone-50 border border-stone-200 rounded-xl p-3">
-              Safari does not support an automatic web install button. On macOS, you can add Vendora directly to your Dock:
+          <div className="space-y-4">
+            <p className="text-xs text-[#575B66] leading-relaxed bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl p-3">
+              On macOS Safari, add Vendora directly to your Dock:
             </p>
-
-            <ol className="space-y-3 text-xs sm:text-sm text-stone-800">
+            <ol className="space-y-3 text-xs sm:text-sm text-[#141519]">
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   1
                 </span>
                 <span className="pt-0.5">
-                  Click <strong>File</strong> in the Safari menu bar at the top of your screen.
+                  Click <strong>File</strong> in the Safari menu bar.
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   2
                 </span>
                 <span className="pt-0.5">
-                  Select <strong>Add to Dock…</strong>
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                  3
-                </span>
-                <span className="pt-0.5">
-                  Click <strong>Add</strong> to launch Vendora in its own standalone window.
+                  Select <strong>Add to Dock…</strong> and click <strong>Add</strong>.
                 </span>
               </li>
             </ol>
-          </>
+          </div>
         ) : browserKind === 'firefox' ? (
-          /* Desktop Firefox */
-          <>
-            <p className="text-xs text-stone-600 leading-relaxed bg-stone-50 border border-stone-200 rounded-xl p-3">
-              Desktop Firefox does not support installing web apps natively. To install Vendora as a standalone desktop app:
+          <div className="space-y-4">
+            <p className="text-xs text-[#575B66] leading-relaxed bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl p-3">
+              Desktop Firefox does not support installing web apps natively. Open{' '}
+              <strong>Vendora</strong> in Chrome, Edge, or macOS Safari to install.
             </p>
-
-            <ol className="space-y-3 text-xs sm:text-sm text-stone-800">
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                  1
-                </span>
-                <span className="pt-0.5">
-                  Open <strong>Vendora</strong> in <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, or <strong>Safari</strong> (macOS).
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                  2
-                </span>
-                <span className="pt-0.5">
-                  Click the <strong>Install</strong> button in the browser address bar or inside this menu.
-                </span>
-              </li>
-            </ol>
-          </>
+          </div>
         ) : (
-          /* Desktop Chrome / Edge / Brave / Opera fallback when beforeinstallprompt is unavailable */
-          <>
-            <p className="text-xs text-stone-600 leading-relaxed bg-stone-50 border border-stone-200 rounded-xl p-3">
+          <div className="space-y-4">
+            <p className="text-xs text-[#575B66] leading-relaxed bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl p-3">
               {isInstallable
-                ? 'Your browser is ready to install Vendora. Click Install Now below to open the browser confirmation prompt.'
-                : 'If the automatic install dialog did not open, you can install Vendora directly from your desktop browser:'}
+                ? 'Your browser is ready to install Vendora. Click Install Now below.'
+                : 'Install Vendora directly from your desktop browser:'}
             </p>
-
-            <ol className="space-y-3 text-xs sm:text-sm text-stone-800">
+            <ol className="space-y-3 text-xs sm:text-sm text-[#141519]">
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   1
                 </span>
                 <span className="pt-0.5 flex flex-wrap items-center gap-1.5">
-                  Look for the <strong>Install</strong> icon
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-stone-800">
+                  Click the <strong>Install</strong> icon
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#F2F1ED] border border-[#E5E4DF]">
                     <Monitor className="w-3.5 h-3.5" />
                   </span>
-                  on the right side of the browser address bar.
+                  in your address bar.
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#141519] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   2
                 </span>
                 <span className="pt-0.5">
-                  Or click the browser menu (<strong>⋮</strong> / <strong>⋯</strong>) → <strong>Cast, save, and share</strong> (or <strong>Apps</strong>) → <strong>Install Vendora</strong>.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-stone-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                  3
-                </span>
-                <span className="pt-0.5">
-                  Click <strong>Install</strong> to add Vendora to your desktop and apps menu.
+                  Or open the browser menu → <strong>Apps</strong> → <strong>Install Vendora</strong>.
                 </span>
               </li>
             </ol>
-          </>
+          </div>
         )}
 
-        {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
-          <button
-            type="button"
-            onClick={dismissPrompt}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 cursor-pointer"
-          >
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E5E4DF]">
+          <Button type="button" variant="ghost" onClick={dismissPrompt}>
             Not Now
-          </button>
-
+          </Button>
           {isInstallable ? (
-            <button
-              type="button"
-              disabled={isPrompting}
-              onClick={installApp}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 cursor-pointer disabled:opacity-50"
-            >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <Button type="button" variant="emerald" disabled={isPrompting} onClick={installApp}>
+              <Download className="w-4 h-4" />
               <span>{isPrompting ? 'Opening...' : 'Install Now'}</span>
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              onClick={closeInstallGuide}
-              className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 cursor-pointer"
-            >
+            <Button type="button" onClick={closeInstallGuide}>
               Got It
-            </button>
+            </Button>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import { toast } from 'sonner';
 import {
   Menu,
   X,
@@ -36,6 +38,24 @@ import {
   AdvertisementPlacement,
   AnalyticsDateRange,
 } from '../types';
+import { Button } from '@/src/components/ui/button';
+import { Badge } from '@/src/components/ui/badge';
+import { Card } from '@/src/components/ui/card';
+import { Input } from '@/src/components/ui/input';
+import { Label } from '@/src/components/ui/label';
+import { Textarea } from '@/src/components/ui/textarea';
+import { Skeleton } from '@/src/components/ui/skeleton';
+import { Sheet, SheetContent } from '@/src/components/ui/sheet';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/src/components/ui/alert-dialog';
 
 type AdminSection = 'analytics' | 'accounts' | 'advertisements';
 type VendorSortKey = 'engagement' | 'storeVisits' | 'productViews' | 'whatsappClicks';
@@ -104,13 +124,11 @@ export const AdminDashboardPage: React.FC = () => {
   const { user, isOwnerAdmin, logout } = useAuth();
   const { navigate } = useNavigation();
 
-  // Sidebar open on desktop by default, drawer overlay on mobile
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<AdminSection>('analytics');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Notifications
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -247,16 +265,18 @@ export const AdminDashboardPage: React.FC = () => {
     setFeedbackMessage(null);
     try {
       await api.adminDeleteUser(deleteTargetAccount.id);
-      setFeedbackMessage(
-        `Account "${deleteTargetAccount.email}" and all associated marketplace records were permanently deleted.`
-      );
+      const msg = `Account "${deleteTargetAccount.email}" and all associated marketplace records were permanently deleted.`;
+      setFeedbackMessage(msg);
+      toast.success(msg);
       setDeleteTargetAccount(null);
       await loadAccounts();
       if (analytics) {
         loadAnalytics(dateRange);
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to permanently delete account');
+      const msg = err.message || 'Failed to permanently delete account';
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsDeletingAccount(false);
     }
@@ -301,6 +321,7 @@ export const AdminDashboardPage: React.FC = () => {
     try {
       const res = await api.uploadAdvertisementImage(file);
       setAdImageUrl(res.url);
+      toast.success('Advertisement creative uploaded.');
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to upload advertisement image');
     } finally {
@@ -342,14 +363,17 @@ export const AdminDashboardPage: React.FC = () => {
 
       if (editingAd) {
         await api.adminUpdateAdvertisement(editingAd.id, payload);
-        setFeedbackMessage(`Advertisement "${payload.title}" updated.`);
+        const msg = `Advertisement "${payload.title}" updated.`;
+        setFeedbackMessage(msg);
+        toast.success(msg);
       } else {
         await api.adminCreateAdvertisement(payload);
-        setFeedbackMessage(
+        const msg =
           publishStatus === 'published'
             ? `Advertisement "${payload.title}" created and published.`
-            : `Advertisement "${payload.title}" saved as paused.`
-        );
+            : `Advertisement "${payload.title}" saved as paused.`;
+        setFeedbackMessage(msg);
+        toast.success(msg);
       }
       setAdFormOpen(false);
       setEditingAd(null);
@@ -366,11 +390,12 @@ export const AdminDashboardPage: React.FC = () => {
     const nextStatus = ad.status === 'published' ? 'paused' : 'published';
     try {
       await api.adminUpdateAdvertisement(ad.id, { status: nextStatus });
-      setFeedbackMessage(
+      const msg =
         nextStatus === 'published'
           ? `Advertisement "${ad.title}" published.`
-          : `Advertisement "${ad.title}" paused.`
-      );
+          : `Advertisement "${ad.title}" paused.`;
+      setFeedbackMessage(msg);
+      toast.success(msg);
       await loadAdvertisements();
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to update advertisement status');
@@ -383,7 +408,9 @@ export const AdminDashboardPage: React.FC = () => {
     setErrorMessage(null);
     try {
       await api.adminDeleteAdvertisement(deleteTargetAd.id);
-      setFeedbackMessage(`Advertisement "${deleteTargetAd.title}" permanently deleted.`);
+      const msg = `Advertisement "${deleteTargetAd.title}" permanently deleted.`;
+      setFeedbackMessage(msg);
+      toast.success(msg);
       setDeleteTargetAd(null);
       await loadAdvertisements();
     } catch (err: any) {
@@ -450,7 +477,7 @@ export const AdminDashboardPage: React.FC = () => {
     });
   }, [ads, searchQuery, adStatusFilter]);
 
-  // Chart calculations from real PostgreSQL series
+  // Chart calculations from real database series
   const chartModel = useMemo(() => {
     const series = analytics?.activitySeries || [];
     const hasAnyValue = series.some(
@@ -482,7 +509,6 @@ export const AdminDashboardPage: React.FC = () => {
       if (activeChartSeries.whatsappClicks) maxVal = Math.max(maxVal, pt.whatsappClicks);
     }
 
-    // Round maxVal neatly up for clean Y ticks
     const step = maxVal <= 5 ? 1 : maxVal <= 20 ? 5 : Math.ceil(maxVal / 4 / 5) * 5;
     const yMax = Math.max(step * 4, maxVal);
     const yTicks = [0, yMax * 0.25, yMax * 0.5, yMax * 0.75, yMax];
@@ -501,7 +527,6 @@ export const AdminDashboardPage: React.FC = () => {
     const storesPts = makeSeriesPoints((p) => p.storeVisits);
     const waPts = makeSeriesPoints((p) => p.whatsappClicks);
 
-    // Choose area baseline under primary visible series (Website Visits preferred, else first active)
     const areaPts = activeChartSeries.websiteVisits
       ? visitsPts
       : activeChartSeries.productViews
@@ -557,48 +582,26 @@ export const AdminDashboardPage: React.FC = () => {
 
   const getAdStatusBadge = (ad: Advertisement) => {
     const status = ad.computedStatus || 'active';
-    if (status === 'active') {
-      return (
-        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-          Active
-        </span>
-      );
-    }
-    if (status === 'scheduled') {
-      return (
-        <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-          Scheduled
-        </span>
-      );
-    }
-    if (status === 'expired') {
-      return (
-        <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
-          Expired
-        </span>
-      );
-    }
-    return (
-      <span className="text-[11px] font-semibold text-stone-700 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-md">
-        Paused
-      </span>
-    );
+    if (status === 'active') return <Badge variant="emerald">Active</Badge>;
+    if (status === 'scheduled') return <Badge variant="amber">Scheduled</Badge>;
+    if (status === 'expired') return <Badge variant="destructive">Expired</Badge>;
+    return <Badge variant="secondary">Paused</Badge>;
   };
 
-  // Shared Sidebar Navigation Content (STRICTLY ONLY the 3 approved items)
+  // STRICTLY ONLY the 3 approved Admin Portal Sections
   const renderSidebarNav = () => (
     <div className="flex flex-col h-full bg-white">
-      <div className="h-16 px-5 border-b border-stone-200 flex items-center justify-between shrink-0">
+      <div className="h-16 px-5 border-b border-[#E5E4DF] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <VendoraLogo size="sm" showSubtitle={false} />
-          <span className="text-[11px] font-semibold text-stone-500 whitespace-nowrap">
+          <Badge variant="secondary" className="text-[10px] font-bold">
             Admin
-          </span>
+          </Badge>
         </div>
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(false)}
-          className="lg:hidden w-8 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center justify-center cursor-pointer"
+          className="lg:hidden w-8 h-8 rounded-lg bg-[#F2F1ED] hover:bg-[#E5E4DF] text-[#141519] flex items-center justify-center cursor-pointer"
           aria-label="Close Sidebar"
         >
           <X className="w-4 h-4" />
@@ -611,13 +614,13 @@ export const AdminDashboardPage: React.FC = () => {
           onClick={() => handleSelectSection('analytics')}
           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
             activeSection === 'analytics'
-              ? 'bg-stone-900 text-white font-semibold'
-              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 font-medium'
+              ? 'bg-[#141519] text-white font-semibold shadow-xs'
+              : 'text-[#575B66] hover:bg-[#F2F1ED] hover:text-[#141519] font-medium'
           }`}
         >
           <BarChart3
             className={`w-4 h-4 shrink-0 ${
-              activeSection === 'analytics' ? 'text-emerald-400' : 'text-stone-500'
+              activeSection === 'analytics' ? 'text-[#34D399]' : 'text-[#575B66]'
             }`}
           />
           <span>Analytics</span>
@@ -628,13 +631,13 @@ export const AdminDashboardPage: React.FC = () => {
           onClick={() => handleSelectSection('accounts')}
           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
             activeSection === 'accounts'
-              ? 'bg-stone-900 text-white font-semibold'
-              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 font-medium'
+              ? 'bg-[#141519] text-white font-semibold shadow-xs'
+              : 'text-[#575B66] hover:bg-[#F2F1ED] hover:text-[#141519] font-medium'
           }`}
         >
           <Trash2
             className={`w-4 h-4 shrink-0 ${
-              activeSection === 'accounts' ? 'text-rose-400' : 'text-stone-500'
+              activeSection === 'accounts' ? 'text-rose-400' : 'text-[#575B66]'
             }`}
           />
           <span>Account Deletion</span>
@@ -645,13 +648,13 @@ export const AdminDashboardPage: React.FC = () => {
           onClick={() => handleSelectSection('advertisements')}
           className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer whitespace-nowrap ${
             activeSection === 'advertisements'
-              ? 'bg-stone-900 text-white font-semibold'
-              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 font-medium'
+              ? 'bg-[#141519] text-white font-semibold shadow-xs'
+              : 'text-[#575B66] hover:bg-[#F2F1ED] hover:text-[#141519] font-medium'
           }`}
         >
           <Megaphone
             className={`w-4 h-4 shrink-0 ${
-              activeSection === 'advertisements' ? 'text-amber-400' : 'text-stone-500'
+              activeSection === 'advertisements' ? 'text-amber-400' : 'text-[#575B66]'
             }`}
           />
           <span>Advertisements</span>
@@ -661,64 +664,56 @@ export const AdminDashboardPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#fafaf9] text-stone-900 flex">
+    <div className="min-h-screen bg-[#F8F8F6] text-[#141519] flex">
       {/* Desktop Vertical Sidebar */}
       {desktopSidebarOpen && (
-        <aside className="hidden lg:block w-64 shrink-0 border-r border-stone-200 bg-white sticky top-0 h-screen">
+        <aside className="hidden lg:block w-64 shrink-0 border-r border-[#E5E4DF] bg-white sticky top-0 h-screen">
           {renderSidebarNav()}
         </aside>
       )}
 
-      {/* Mobile / Tablet Slide-out Sidebar Drawer */}
-      {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-stone-950/50 backdrop-blur-xs"
-            onClick={() => setMobileDrawerOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative w-64 max-w-[85vw] h-full border-r border-stone-200 bg-white z-10 shadow-2xl">
-            {renderSidebarNav()}
-          </aside>
-        </div>
-      )}
+      {/* Mobile / Tablet Slide-out Sidebar Drawer via shadcn Sheet */}
+      <Sheet open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
+        <SheetContent side="left" hideClose className="p-0 w-64 max-w-[85vw]">
+          {renderSidebarNav()}
+        </SheetContent>
+      </Sheet>
 
-      {/* Right Main Column (Top Header + Main Workspace) */}
+      {/* Right Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white border-b border-stone-200 px-4 sm:px-6 flex items-center justify-between gap-3">
-          {/* Left: Top-left Hamburger + Page Title */}
+        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E5E4DF] px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 shrink-0">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="icon"
               onClick={handleToggleSidebar}
-              className="w-10 h-10 rounded-xl bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               aria-label="Toggle Admin Sidebar"
               title="Toggle Navigation Sidebar"
             >
               <Menu className="w-5 h-5" />
-            </button>
-            <h1 className="text-lg sm:text-xl font-bold text-stone-900 tracking-tight whitespace-nowrap">
+            </Button>
+            <h1 className="font-display text-lg sm:text-xl font-bold text-[#141519] tracking-tight whitespace-nowrap">
               {pageHeading}
             </h1>
           </div>
 
-          {/* Center: Functional Search Input */}
           <div className="hidden md:flex flex-1 max-w-md mx-4">
             <div className="relative w-full">
-              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
+              <Search className="w-4 h-4 text-[#8A8F99] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+              <Input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="w-full pl-10 pr-8 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-colors"
+                className="pl-10 pr-8 h-9.5 text-xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8F99] hover:text-[#141519] cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -727,16 +722,15 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Date Range Filter (on Overview) + Admin Session & Sign Out */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {activeSection === 'analytics' && (
-              <div className="hidden xl:flex items-center gap-1.5 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5">
-                <Calendar className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+              <div className="hidden xl:flex items-center gap-1.5 bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl px-2.5 py-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[#575B66] shrink-0" />
                 <select
                   aria-label="Analytics timeframe"
                   value={dateRange}
                   onChange={(e) => setDateRange(e.target.value as AnalyticsDateRange)}
-                  className="text-xs font-semibold text-stone-800 bg-transparent focus:outline-none cursor-pointer"
+                  className="text-xs font-semibold text-[#141519] bg-transparent focus:outline-none cursor-pointer"
                 >
                   {DATE_RANGE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -748,42 +742,41 @@ export const AdminDashboardPage: React.FC = () => {
             )}
 
             <div className="hidden sm:flex flex-col items-end leading-tight">
-              <span className="text-xs font-semibold text-stone-900">
+              <span className="text-xs font-semibold text-[#141519]">
                 {user?.displayName || 'Administrator'}
               </span>
-              <span className="text-[11px] font-mono text-stone-500">
-                {user?.email}
-              </span>
+              <span className="text-[11px] font-mono text-[#575B66]">{user?.email}</span>
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Sign Out of Admin Portal"
             >
               <LogOut className="w-3.5 h-3.5 text-rose-600" />
               <span className="hidden sm:inline">Sign Out</span>
-            </button>
+            </Button>
           </div>
         </header>
 
         {/* Mobile Search Bar */}
-        <div className="md:hidden bg-white border-b border-stone-200 px-4 py-2.5">
+        <div className="md:hidden bg-white border-b border-[#E5E4DF] px-4 py-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+            <Search className="w-4 h-4 text-[#8A8F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full pl-9 pr-8 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-emerald-600"
+              className="pl-9 pr-8 h-9 text-xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8F99] hover:text-[#141519] cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -795,12 +788,12 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Main Content Viewport */}
         <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           {feedbackMessage && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-[#EBF7F2] border border-[#CBEAD9] text-[#0B6B50] text-xs sm:text-sm flex items-center justify-between gap-3 font-medium">
               <span>{feedbackMessage}</span>
               <button
                 type="button"
                 onClick={() => setFeedbackMessage(null)}
-                className="text-emerald-700 hover:text-emerald-950 cursor-pointer shrink-0"
+                className="text-[#0B6B50] hover:text-[#095741] cursor-pointer shrink-0"
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" />
@@ -809,7 +802,7 @@ export const AdminDashboardPage: React.FC = () => {
           )}
 
           {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-center justify-between gap-3 font-medium">
               <span>{errorMessage}</span>
               <button
                 type="button"
@@ -823,138 +816,139 @@ export const AdminDashboardPage: React.FC = () => {
           )}
 
           {/* ============================================================== */}
-          {/* 1. OVERVIEW / ANALYTICS (DEFAULT LANDING VIEW)                 */}
+          {/* 1. OVERVIEW / ANALYTICS                                        */}
           {/* ============================================================== */}
           {activeSection === 'analytics' && (
-            <div className="space-y-6">
-              {/* Row 1: 4 Real Marketplace Statistic Cards */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-6"
+            >
               {analyticsLoading && !analytics ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                   {[1, 2, 3, 4].map((i) => (
-                    <div
-                      key={i}
-                      className="h-32 bg-white border border-stone-200 rounded-2xl animate-pulse"
-                    />
+                    <Skeleton key={i} className="h-36 rounded-2xl" />
                   ))}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                  {/* Card 1: Total Vendors */}
-                  <div className="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col justify-between gap-3">
+                  <Card className="p-5 flex flex-col justify-between gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-stone-900">Total Vendors</p>
-                        <p className="text-xs text-stone-500 mt-0.5">
+                        <p className="text-sm font-semibold text-[#141519]">Total Vendors</p>
+                        <p className="text-xs text-[#575B66] mt-0.5">
                           {DATE_RANGE_OPTIONS.find((d) => d.value === dateRange)?.label}
                         </p>
                       </div>
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-[#EBF7F2] border border-[#CBEAD9] text-[#0B6B50] flex items-center justify-center shrink-0">
                         <Store className="w-4 h-4" />
                       </div>
                     </div>
                     <div>
-                      <div className="text-2xl sm:text-3xl font-bold text-stone-900 tabular-nums">
+                      <div className="font-mono text-2xl sm:text-3xl font-bold text-[#141519] tabular-nums">
                         {dateRange === 'all'
                           ? (analytics?.totalVendors ?? 0).toLocaleString()
                           : (analytics?.vendorsInRange ?? 0).toLocaleString()}
                       </div>
-                      <p className="text-xs text-stone-500 mt-1 tabular-nums">
+                      <p className="text-xs text-[#575B66] mt-1 tabular-nums">
                         {dateRange === 'all'
                           ? 'Registered vendor stores on Vendora'
                           : `New in period · ${analytics?.totalVendors ?? 0} registered total`}
                       </p>
                     </div>
-                  </div>
+                  </Card>
 
-                  {/* Card 2: Total Products */}
-                  <div className="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col justify-between gap-3">
+                  <Card className="p-5 flex flex-col justify-between gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-stone-900">Total Products</p>
-                        <p className="text-xs text-stone-500 mt-0.5">
+                        <p className="text-sm font-semibold text-[#141519]">Total Products</p>
+                        <p className="text-xs text-[#575B66] mt-0.5">
                           {DATE_RANGE_OPTIONS.find((d) => d.value === dateRange)?.label}
                         </p>
                       </div>
-                      <div className="w-10 h-10 rounded-full bg-stone-100 border border-stone-200 text-stone-800 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-[#F2F1ED] border border-[#E5E4DF] text-[#141519] flex items-center justify-center shrink-0">
                         <Package className="w-4 h-4" />
                       </div>
                     </div>
                     <div>
-                      <div className="text-2xl sm:text-3xl font-bold text-stone-900 tabular-nums">
+                      <div className="font-mono text-2xl sm:text-3xl font-bold text-[#141519] tabular-nums">
                         {dateRange === 'all'
                           ? (analytics?.totalProducts ?? 0).toLocaleString()
                           : (analytics?.productsInRange ?? 0).toLocaleString()}
                       </div>
-                      <p className="text-xs text-stone-500 mt-1 tabular-nums">
+                      <p className="text-xs text-[#575B66] mt-1 tabular-nums">
                         {dateRange === 'all'
                           ? 'Active listings (excludes deleted items)'
                           : `Uploaded in period · ${analytics?.totalProducts ?? 0} active total`}
                       </p>
                     </div>
-                  </div>
+                  </Card>
 
-                  {/* Card 3: Website Visitors */}
-                  <div className="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col justify-between gap-3">
+                  <Card className="p-5 flex flex-col justify-between gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-stone-900">Website Visitors</p>
-                        <p className="text-xs text-stone-500 mt-0.5">
+                        <p className="text-sm font-semibold text-[#141519]">Website Visitors</p>
+                        <p className="text-xs text-[#575B66] mt-0.5">
                           {DATE_RANGE_OPTIONS.find((d) => d.value === dateRange)?.label}
                         </p>
                       </div>
-                      <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
                         <Users className="w-4 h-4" />
                       </div>
                     </div>
                     <div>
-                      <div className="text-2xl sm:text-3xl font-bold text-stone-900 tabular-nums">
+                      <div className="font-mono text-2xl sm:text-3xl font-bold text-[#141519] tabular-nums">
                         {(analytics?.uniqueVisitors ?? 0).toLocaleString()}
                       </div>
-                      <p className="text-xs text-stone-500 mt-1 tabular-nums">
+                      <p className="text-xs text-[#575B66] mt-1 tabular-nums">
                         Unique visitors · {(analytics?.totalVisits ?? 0).toLocaleString()} page views
                       </p>
                     </div>
-                  </div>
+                  </Card>
 
-                  {/* Card 4: Total Product Views / Engagement */}
-                  <div className="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col justify-between gap-3">
+                  <Card className="p-5 flex flex-col justify-between gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-stone-900">Product Views &amp; Engagement</p>
-                        <p className="text-xs text-stone-500 mt-0.5">
+                        <p className="text-sm font-semibold text-[#141519]">
+                          Product Views &amp; Engagement
+                        </p>
+                        <p className="text-xs text-[#575B66] mt-0.5">
                           {DATE_RANGE_OPTIONS.find((d) => d.value === dateRange)?.label}
                         </p>
                       </div>
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-[#EBF7F2] border border-[#CBEAD9] text-[#0B6B50] flex items-center justify-center shrink-0">
                         <Eye className="w-4 h-4" />
                       </div>
                     </div>
                     <div>
-                      <div className="text-2xl sm:text-3xl font-bold text-stone-900 tabular-nums">
+                      <div className="font-mono text-2xl sm:text-3xl font-bold text-[#141519] tabular-nums">
                         {(analytics?.totalEngagement ?? 0).toLocaleString()}
                       </div>
-                      <p className="text-xs text-stone-500 mt-1 tabular-nums truncate">
-                        {analytics?.totalProductViews ?? 0} product views · {analytics?.totalStoreVisits ?? 0} store visits · {analytics?.totalWhatsappClicks ?? 0} WhatsApp
+                      <p className="text-xs text-[#575B66] mt-1 tabular-nums truncate">
+                        {analytics?.totalProductViews ?? 0} product views ·{' '}
+                        {analytics?.totalStoreVisits ?? 0} store visits ·{' '}
+                        {analytics?.totalWhatsappClicks ?? 0} WhatsApp
                       </p>
                     </div>
-                  </div>
+                  </Card>
                 </div>
               )}
 
-              {/* Row 2: Marketplace Activity Analytics Chart */}
-              <section className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-5">
+              {/* Activity Analytics Chart */}
+              <Card className="p-5 sm:p-6 space-y-5">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-base sm:text-lg font-bold text-stone-900 tracking-tight">
+                    <h2 className="font-display text-base sm:text-lg font-bold text-[#141519] tracking-tight">
                       Marketplace Activity
                     </h2>
-                    <p className="text-xs text-stone-500 mt-0.5">
+                    <p className="text-xs text-[#575B66] mt-0.5">
                       Real website visits, product views, vendor store visits, and WhatsApp enquiries over time.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex bg-stone-100 border border-stone-200 rounded-xl p-1">
+                    <div className="inline-flex bg-[#EFEEE9] border border-[#E5E4DF] rounded-xl p-1">
                       {DATE_RANGE_OPTIONS.map((opt) => (
                         <button
                           key={opt.value}
@@ -962,8 +956,8 @@ export const AdminDashboardPage: React.FC = () => {
                           onClick={() => setDateRange(opt.value)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                             dateRange === opt.value
-                              ? 'bg-stone-900 text-white'
-                              : 'text-stone-600 hover:text-stone-900'
+                              ? 'bg-[#141519] text-white'
+                              : 'text-[#575B66] hover:text-[#141519]'
                           }`}
                         >
                           {opt.label}
@@ -971,20 +965,21 @@ export const AdminDashboardPage: React.FC = () => {
                       ))}
                     </div>
 
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => loadAnalytics(dateRange)}
                       disabled={analyticsLoading}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
                       <span>Refresh</span>
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
-                {/* Inline Real Metric Summary & Interactive Series Toggles */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 pb-2 border-b border-stone-100">
+                {/* Series Toggles */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 pb-2 border-b border-[#E5E4DF]">
                   <button
                     type="button"
                     onClick={() =>
@@ -992,15 +987,15 @@ export const AdminDashboardPage: React.FC = () => {
                     }
                     className={`text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
                       activeChartSeries.websiteVisits
-                        ? 'bg-emerald-50/60 border-emerald-200'
-                        : 'bg-stone-50 border-stone-200 opacity-60'
+                        ? 'bg-[#EBF7F2] border-[#CBEAD9]'
+                        : 'bg-[#F8F8F6] border-[#E5E4DF] opacity-60'
                     }`}
                   >
-                    <div className="flex items-center gap-2 text-xs font-medium text-stone-600">
-                      <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 shrink-0" />
+                    <div className="flex items-center gap-2 text-xs font-medium text-[#575B66]">
+                      <span className="w-2.5 h-2.5 rounded-xs bg-[#0B6B50] shrink-0" />
                       <span>Website Visits</span>
                     </div>
-                    <div className="text-lg font-bold text-stone-900 tabular-nums mt-1">
+                    <div className="font-mono text-lg font-bold text-[#141519] tabular-nums mt-1">
                       {(analytics?.totalVisits ?? 0).toLocaleString()}
                     </div>
                   </button>
@@ -1012,15 +1007,15 @@ export const AdminDashboardPage: React.FC = () => {
                     }
                     className={`text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
                       activeChartSeries.productViews
-                        ? 'bg-stone-100 border-stone-300'
-                        : 'bg-stone-50 border-stone-200 opacity-60'
+                        ? 'bg-[#F2F1ED] border-[#D4D2CB]'
+                        : 'bg-[#F8F8F6] border-[#E5E4DF] opacity-60'
                     }`}
                   >
-                    <div className="flex items-center gap-2 text-xs font-medium text-stone-600">
-                      <span className="w-2.5 h-2.5 rounded-xs bg-stone-900 shrink-0" />
+                    <div className="flex items-center gap-2 text-xs font-medium text-[#575B66]">
+                      <span className="w-2.5 h-2.5 rounded-xs bg-[#141519] shrink-0" />
                       <span>Product Views</span>
                     </div>
-                    <div className="text-lg font-bold text-stone-900 tabular-nums mt-1">
+                    <div className="font-mono text-lg font-bold text-[#141519] tabular-nums mt-1">
                       {(analytics?.totalProductViews ?? 0).toLocaleString()}
                     </div>
                   </button>
@@ -1033,14 +1028,14 @@ export const AdminDashboardPage: React.FC = () => {
                     className={`text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
                       activeChartSeries.storeVisits
                         ? 'bg-amber-50/70 border-amber-200'
-                        : 'bg-stone-50 border-stone-200 opacity-60'
+                        : 'bg-[#F8F8F6] border-[#E5E4DF] opacity-60'
                     }`}
                   >
-                    <div className="flex items-center gap-2 text-xs font-medium text-stone-600">
+                    <div className="flex items-center gap-2 text-xs font-medium text-[#575B66]">
                       <span className="w-2.5 h-2.5 rounded-xs bg-amber-600 shrink-0" />
                       <span>Store Visits</span>
                     </div>
-                    <div className="text-lg font-bold text-stone-900 tabular-nums mt-1">
+                    <div className="font-mono text-lg font-bold text-[#141519] tabular-nums mt-1">
                       {(analytics?.totalStoreVisits ?? 0).toLocaleString()}
                     </div>
                   </button>
@@ -1056,29 +1051,28 @@ export const AdminDashboardPage: React.FC = () => {
                     className={`text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
                       activeChartSeries.whatsappClicks
                         ? 'bg-teal-50/70 border-teal-200'
-                        : 'bg-stone-50 border-stone-200 opacity-60'
+                        : 'bg-[#F8F8F6] border-[#E5E4DF] opacity-60'
                     }`}
                   >
-                    <div className="flex items-center gap-2 text-xs font-medium text-stone-600">
+                    <div className="flex items-center gap-2 text-xs font-medium text-[#575B66]">
                       <span className="w-2.5 h-2.5 rounded-xs bg-teal-600 shrink-0" />
                       <span>WhatsApp Clicks</span>
                     </div>
-                    <div className="text-lg font-bold text-stone-900 tabular-nums mt-1">
+                    <div className="font-mono text-lg font-bold text-[#141519] tabular-nums mt-1">
                       {(analytics?.totalWhatsappClicks ?? 0).toLocaleString()}
                     </div>
                   </button>
                 </div>
 
-                {/* SVG Area & Multi-Series Line Chart */}
                 {analyticsLoading && !analytics ? (
-                  <div className="h-60 bg-stone-50 rounded-xl animate-pulse" />
+                  <Skeleton className="h-60 rounded-xl" />
                 ) : !chartModel ? (
-                  <div className="py-12 px-4 text-center bg-stone-50/70 border border-dashed border-stone-200 rounded-xl space-y-2">
-                    <BarChart3 className="w-7 h-7 text-stone-300 mx-auto" />
-                    <p className="text-sm font-semibold text-stone-800">
+                  <div className="py-12 px-4 text-center bg-[#F8F8F6] border border-dashed border-[#E5E4DF] rounded-xl space-y-2">
+                    <BarChart3 className="w-7 h-7 text-[#8A8F99] mx-auto" />
+                    <p className="text-sm font-semibold text-[#141519]">
                       No marketplace activity recorded in this timeframe
                     </p>
-                    <p className="text-xs text-stone-500 max-w-md mx-auto">
+                    <p className="text-xs text-[#575B66] max-w-md mx-auto">
                       Chart curves appear automatically as visitors browse Vendora, view products, open merchant shops, and initiate WhatsApp enquiries.
                     </p>
                   </div>
@@ -1093,12 +1087,11 @@ export const AdminDashboardPage: React.FC = () => {
                     >
                       <defs>
                         <linearGradient id="vendoraAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#059669" stopOpacity="0.18" />
-                          <stop offset="100%" stopColor="#059669" stopOpacity="0.01" />
+                          <stop offset="0%" stopColor="#0B6B50" stopOpacity="0.18" />
+                          <stop offset="100%" stopColor="#0B6B50" stopOpacity="0.01" />
                         </linearGradient>
                       </defs>
 
-                      {/* Horizontal dashed gridlines & Y ticks */}
                       {chartModel.yTicks.map((tick, idx) => {
                         const y = chartModel.getY(tick);
                         return (
@@ -1108,7 +1101,7 @@ export const AdminDashboardPage: React.FC = () => {
                               y1={y}
                               x2={chartModel.width - chartModel.padRight}
                               y2={y}
-                              stroke="#e7e5e4"
+                              stroke="#E5E4DF"
                               strokeDasharray={idx === 0 ? undefined : '4 4'}
                               strokeWidth="1"
                             />
@@ -1116,7 +1109,7 @@ export const AdminDashboardPage: React.FC = () => {
                               x={chartModel.padLeft - 8}
                               y={y + 4}
                               textAnchor="end"
-                              className="fill-stone-400 text-[10px] font-mono tabular-nums"
+                              className="fill-[#8A8F99] text-[10px] font-mono tabular-nums"
                             >
                               {Math.round(tick)}
                             </text>
@@ -1124,17 +1117,15 @@ export const AdminDashboardPage: React.FC = () => {
                         );
                       })}
 
-                      {/* Subtle Area Fill */}
                       {chartModel.areaPath && (
                         <path d={chartModel.areaPath} fill="url(#vendoraAreaGrad)" />
                       )}
 
-                      {/* Active Series Curves */}
                       {activeChartSeries.websiteVisits && (
                         <path
                           d={chartModel.visitsPath}
                           fill="none"
-                          stroke="#059669"
+                          stroke="#0B6B50"
                           strokeWidth="2.25"
                           strokeLinecap="round"
                         />
@@ -1143,7 +1134,7 @@ export const AdminDashboardPage: React.FC = () => {
                         <path
                           d={chartModel.viewsPath}
                           fill="none"
-                          stroke="#1c1917"
+                          stroke="#141519"
                           strokeWidth="2"
                           strokeLinecap="round"
                         />
@@ -1168,7 +1159,6 @@ export const AdminDashboardPage: React.FC = () => {
                         />
                       )}
 
-                      {/* Data Dots + Hover Hit Targets + X Labels */}
                       {chartModel.series.map((pt, idx) => {
                         const x = chartModel.getX(idx);
                         const labelStride =
@@ -1191,7 +1181,7 @@ export const AdminDashboardPage: React.FC = () => {
                                 y1={chartModel.padTop}
                                 x2={x}
                                 y2={chartModel.padTop + chartModel.innerH}
-                                stroke="#a8a29e"
+                                stroke="#8A8F99"
                                 strokeDasharray="3 3"
                                 strokeWidth="1"
                               />
@@ -1201,7 +1191,7 @@ export const AdminDashboardPage: React.FC = () => {
                                 cx={x}
                                 cy={chartModel.visitsPts[idx].y}
                                 r={isHovered ? 4.5 : 3}
-                                fill="#059669"
+                                fill="#0B6B50"
                                 stroke="#ffffff"
                                 strokeWidth="1.5"
                               />
@@ -1211,7 +1201,7 @@ export const AdminDashboardPage: React.FC = () => {
                                 cx={x}
                                 cy={chartModel.viewsPts[idx].y}
                                 r={isHovered ? 4.5 : 2.75}
-                                fill="#1c1917"
+                                fill="#141519"
                                 stroke="#ffffff"
                                 strokeWidth="1.5"
                               />
@@ -1242,13 +1232,12 @@ export const AdminDashboardPage: React.FC = () => {
                                 x={x}
                                 y={chartModel.height - 6}
                                 textAnchor="middle"
-                                className="fill-stone-500 text-[10px] font-medium"
+                                className="fill-[#575B66] text-[10px] font-medium"
                               >
                                 {pt.label}
                               </text>
                             )}
 
-                            {/* Wide interactive column hit area */}
                             <rect
                               x={x - 16}
                               y={chartModel.padTop}
@@ -1263,22 +1252,21 @@ export const AdminDashboardPage: React.FC = () => {
                       })}
                     </svg>
 
-                    {/* Real-data hover inspection readout */}
                     {hoveredBucketIndex !== null && chartModel.series[hoveredBucketIndex] && (
-                      <div className="mt-2 px-3.5 py-2 rounded-xl bg-stone-50 border border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <span className="font-semibold text-stone-900">
+                      <div className="mt-2 px-3.5 py-2 rounded-xl bg-[#F8F8F6] border border-[#E5E4DF] flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <span className="font-semibold text-[#141519]">
                           {chartModel.series[hoveredBucketIndex].label}
                         </span>
-                        <div className="flex flex-wrap items-center gap-4 tabular-nums text-stone-700">
+                        <div className="flex flex-wrap items-center gap-4 tabular-nums text-[#575B66]">
                           <span>
                             Website Visits:{' '}
-                            <strong className="text-emerald-700">
+                            <strong className="text-[#0B6B50]">
                               {chartModel.series[hoveredBucketIndex].websiteVisits}
                             </strong>
                           </span>
                           <span>
                             Product Views:{' '}
-                            <strong className="text-stone-900">
+                            <strong className="text-[#141519]">
                               {chartModel.series[hoveredBucketIndex].productViews}
                             </strong>
                           </span>
@@ -1300,14 +1288,13 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Honest Historical Tracking Notice */}
-                <div className="pt-3 border-t border-stone-100 flex items-start gap-2.5 text-xs text-stone-500">
-                  <Info className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                <div className="pt-3 border-t border-[#E5E4DF] flex items-start gap-2.5 text-xs text-[#575B66]">
+                  <Info className="w-4 h-4 text-[#0B6B50] shrink-0 mt-0.5" />
                   <p>
                     {analytics?.historicalNote ||
                       'Historical visitor and engagement counts prior to tracking activation are unavailable.'}{' '}
                     Earliest tracked record:{' '}
-                    <span className="font-mono text-stone-700">
+                    <span className="font-mono text-[#141519]">
                       {analytics?.trackingStartedAt
                         ? formatDateTimeShort(analytics.trackingStartedAt)
                         : 'Awaiting first tracked event'}
@@ -1315,29 +1302,29 @@ export const AdminDashboardPage: React.FC = () => {
                     .
                   </p>
                 </div>
-              </section>
+              </Card>
 
-              {/* Row 3: Most Engaged Vendors (NO product thumbnails, NO fake sales figures) */}
-              <section className="bg-white border border-stone-200 rounded-2xl overflow-hidden">
-                <div className="px-5 sm:px-6 py-4 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {/* Most Engaged Vendors Table */}
+              <Card className="overflow-hidden">
+                <div className="px-5 sm:px-6 py-4 border-b border-[#E5E4DF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-base sm:text-lg font-bold text-stone-900 tracking-tight">
+                    <h2 className="font-display text-base sm:text-lg font-bold text-[#141519] tracking-tight">
                       Most Engaged Vendors
                     </h2>
-                    <p className="text-xs text-stone-500 mt-0.5">
+                    <p className="text-xs text-[#575B66] mt-0.5">
                       Ranked by real store visits, product views, and WhatsApp enquiries. WhatsApp clicks indicate buyer enquiries, not completed off-platform sales.
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <label htmlFor="vendor-sort" className="text-xs text-stone-500 font-medium">
+                    <label htmlFor="vendor-sort" className="text-xs text-[#575B66] font-medium">
                       Rank by
                     </label>
                     <select
                       id="vendor-sort"
                       value={vendorSort}
                       onChange={(e) => setVendorSort(e.target.value as VendorSortKey)}
-                      className="text-xs font-semibold text-stone-800 bg-stone-50 border border-stone-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                      className="text-xs font-semibold text-[#141519] bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#0B6B50] cursor-pointer"
                     >
                       <option value="engagement">Highest Engagement</option>
                       <option value="storeVisits">Most Store Visits</option>
@@ -1348,19 +1335,17 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
 
                 {analyticsLoading && !analytics ? (
-                  <div className="p-8 text-center text-sm text-stone-500">
-                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-700" />
+                  <div className="p-8 text-center text-sm text-[#575B66]">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-[#0B6B50]" />
                     Loading vendor engagement rankings...
                   </div>
                 ) : filteredEngagedVendors.length === 0 ? (
                   <div className="py-12 px-4 text-center space-y-2">
-                    <Store className="w-8 h-8 text-stone-300 mx-auto" />
-                    <p className="text-sm font-semibold text-stone-800">
-                      {searchQuery
-                        ? 'No vendors match your search filter'
-                        : 'No registered vendors found yet'}
+                    <Store className="w-8 h-8 text-[#8A8F99] mx-auto" />
+                    <p className="text-sm font-semibold text-[#141519]">
+                      {searchQuery ? 'No vendors match your search filter' : 'No registered vendors found yet'}
                     </p>
-                    <p className="text-xs text-stone-500 max-w-md mx-auto">
+                    <p className="text-xs text-[#575B66] max-w-md mx-auto">
                       {searchQuery
                         ? 'Clear the header search box to see all registered vendors.'
                         : 'Vendors will appear here once merchants complete store onboarding and receive store visits, product views, or WhatsApp enquiries.'}
@@ -1370,7 +1355,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-stone-50 border-b border-stone-200 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                        <tr className="bg-[#F8F8F6] border-b border-[#E5E4DF] text-[11px] font-semibold uppercase tracking-wider text-[#575B66]">
                           <th className="py-3 px-4 w-14">Rank</th>
                           <th className="py-3 px-4">Vendor / Store</th>
                           <th className="py-3 px-4 text-right">Store Visits</th>
@@ -1379,26 +1364,24 @@ export const AdminDashboardPage: React.FC = () => {
                           <th className="py-3 px-4 text-right">Products Listed</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-100 text-xs sm:text-sm">
+                      <tbody className="divide-y divide-[#E5E4DF] text-xs sm:text-sm">
                         {filteredEngagedVendors.map((vendor, index) => (
                           <tr
                             key={vendor.sellerId}
-                            className="hover:bg-stone-50/80 transition-colors"
+                            className="hover:bg-[#F8F8F6] transition-colors"
                           >
-                            <td className="py-3.5 px-4 font-mono text-xs font-bold text-stone-500 tabular-nums">
+                            <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#575B66] tabular-nums">
                               #{index + 1}
                             </td>
                             <td className="py-3.5 px-4">
-                              <div className="font-semibold text-stone-900">
-                                {vendor.shopName}
-                              </div>
-                              <div className="text-xs text-stone-500 mt-0.5 flex items-center gap-1.5">
+                              <div className="font-semibold text-[#141519]">{vendor.shopName}</div>
+                              <div className="text-xs text-[#575B66] mt-0.5 flex items-center gap-1.5">
                                 <span>{vendor.location}</span>
                                 <span aria-hidden="true">·</span>
                                 <span
                                   className={
                                     vendor.approvalStatus === 'approved'
-                                      ? 'text-emerald-700 font-medium'
+                                      ? 'text-[#0B6B50] font-medium'
                                       : 'text-amber-700 font-medium'
                                   }
                                 >
@@ -1408,19 +1391,19 @@ export const AdminDashboardPage: React.FC = () => {
                                 </span>
                               </div>
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono font-semibold text-stone-900 tabular-nums">
+                            <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#141519] tabular-nums">
                               {vendor.storeVisits.toLocaleString()}
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono font-semibold text-stone-900 tabular-nums">
+                            <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#141519] tabular-nums">
                               {vendor.productViews.toLocaleString()}
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono font-semibold text-emerald-700 tabular-nums">
+                            <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#0B6B50] tabular-nums">
                               <span className="inline-flex items-center justify-end gap-1">
-                                <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+                                <MessageSquare className="w-3.5 h-3.5 text-[#0B6B50]" />
                                 <span>{vendor.whatsappClicks.toLocaleString()}</span>
                               </span>
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono text-stone-600 tabular-nums">
+                            <td className="py-3.5 px-4 text-right font-mono text-[#575B66] tabular-nums">
                               {vendor.productsCount.toLocaleString()}
                             </td>
                           </tr>
@@ -1429,27 +1412,32 @@ export const AdminDashboardPage: React.FC = () => {
                     </table>
                   </div>
                 )}
-              </section>
-            </div>
+              </Card>
+            </motion.div>
           )}
 
           {/* ============================================================== */}
           {/* 2. ACCOUNT DELETION                                            */}
           {/* ============================================================== */}
           {activeSection === 'accounts' && (
-            <section className="space-y-5">
+            <motion.section
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-5"
+            >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-stone-900 tracking-tight">
+                  <h2 className="font-display text-lg font-bold text-[#141519] tracking-tight">
                     Registered Accounts
                   </h2>
-                  <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                    Inspect customer and vendor accounts and permanently delete unwanted records from PostgreSQL.
+                  <p className="text-xs sm:text-sm text-[#575B66] mt-0.5">
+                    Inspect customer and vendor accounts and permanently delete unwanted records from the database.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex bg-white border border-stone-200 rounded-xl p-1">
+                  <div className="inline-flex bg-white border border-[#E5E4DF] rounded-xl p-1">
                     {(['all', 'vendor', 'customer'] as const).map((t) => (
                       <button
                         key={t}
@@ -1457,8 +1445,8 @@ export const AdminDashboardPage: React.FC = () => {
                         onClick={() => setAccountTypeFilter(t)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
                           accountTypeFilter === t
-                            ? 'bg-stone-900 text-white'
-                            : 'text-stone-600 hover:text-stone-900'
+                            ? 'bg-[#141519] text-white'
+                            : 'text-[#575B66] hover:text-[#141519]'
                         }`}
                       >
                         {t === 'all' ? 'All' : t === 'vendor' ? 'Vendors' : 'Customers'}
@@ -1466,23 +1454,24 @@ export const AdminDashboardPage: React.FC = () => {
                     ))}
                   </div>
 
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={loadAccounts}
                     disabled={accountsLoading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${accountsLoading ? 'animate-spin' : ''}`} />
                     <span>Refresh</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
 
-              <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden">
+              <Card className="overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-stone-50 border-b border-stone-200 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                      <tr className="bg-[#F8F8F6] border-b border-[#E5E4DF] text-[11px] font-semibold uppercase tracking-wider text-[#575B66]">
                         <th className="py-3 px-4">Account Name</th>
                         <th className="py-3 px-4">Account Email</th>
                         <th className="py-3 px-4">Account Type</th>
@@ -1490,71 +1479,66 @@ export const AdminDashboardPage: React.FC = () => {
                         <th className="py-3 px-4 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-100 text-xs sm:text-sm">
+                    <tbody className="divide-y divide-[#E5E4DF] text-xs sm:text-sm">
                       {accountsLoading && accounts.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-10 text-center text-stone-500">
-                            <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-700" />
+                          <td colSpan={5} className="py-10 text-center text-[#575B66]">
+                            <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-[#0B6B50]" />
                             Loading registered accounts...
                           </td>
                         </tr>
                       ) : filteredAccounts.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-12 text-center text-stone-500">
+                          <td colSpan={5} className="py-12 text-center text-[#575B66]">
                             No matching accounts found.
                           </td>
                         </tr>
                       ) : (
                         filteredAccounts.map((acc) => {
-                          const isProtectedOwner =
-                            acc.isOwner || acc.email.toLowerCase() === 'antonioelyudo@gmail.com';
+                          const isProtectedOwner = Boolean(acc.isOwner || acc.role === 'admin');
                           return (
-                            <tr key={acc.id} className="hover:bg-stone-50/80 transition-colors">
+                            <tr key={acc.id} className="hover:bg-[#F8F8F6] transition-colors">
                               <td className="py-3.5 px-4">
-                                <div className="font-semibold text-stone-900">
+                                <div className="font-semibold text-[#141519]">
                                   {acc.displayName || 'Unnamed User'}
                                 </div>
                                 {acc.shopName && (
-                                  <div className="text-xs text-stone-500">
+                                  <div className="text-xs text-[#575B66]">
                                     Store: {acc.shopName}
                                   </div>
                                 )}
                               </td>
-                              <td className="py-3.5 px-4 font-mono text-xs text-stone-700">
+                              <td className="py-3.5 px-4 font-mono text-xs text-[#141519]">
                                 {acc.email}
                               </td>
                               <td className="py-3.5 px-4">
                                 {acc.accountType === 'admin' ? (
-                                  <span className="text-xs font-semibold text-stone-900">
-                                    Admin
-                                  </span>
+                                  <Badge variant="default">Admin</Badge>
                                 ) : acc.accountType === 'vendor' ? (
-                                  <span className="text-xs font-semibold text-emerald-700">
-                                    Vendor
-                                  </span>
+                                  <Badge variant="emerald">Vendor</Badge>
                                 ) : (
-                                  <span className="text-xs font-medium text-stone-600">
-                                    Customer
-                                  </span>
+                                  <Badge variant="secondary">Customer</Badge>
                                 )}
                               </td>
-                              <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-stone-600">
+                              <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-[#575B66]">
                                 {formatDateShort(acc.createdAt)}
                               </td>
                               <td className="py-3.5 px-4 text-right">
                                 {isProtectedOwner ? (
-                                  <span className="text-xs font-semibold text-stone-400">
+                                  <span className="text-xs font-semibold text-[#8A8F99]">
                                     Protected Owner
                                   </span>
                                 ) : (
-                                  <button
+                                  <Button
                                     type="button"
+                                    variant="outline"
+                                    size="sm"
                                     onClick={() => setDeleteTargetAccount(acc)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer whitespace-nowrap"
+                                    className="text-rose-700 bg-rose-50 border-rose-200 hover:bg-rose-100 hover:text-rose-800"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                     <span>Delete Account</span>
-                                  </button>
+                                  </Button>
                                 )}
                               </td>
                             </tr>
@@ -1564,27 +1548,32 @@ export const AdminDashboardPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              </div>
-            </section>
+              </Card>
+            </motion.section>
           )}
 
           {/* ============================================================== */}
           {/* 3. ADVERTISEMENTS                                              */}
           {/* ============================================================== */}
           {activeSection === 'advertisements' && (
-            <section className="space-y-6">
+            <motion.section
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-6"
+            >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-stone-900 tracking-tight">
+                  <h2 className="font-display text-lg font-bold text-[#141519] tracking-tight">
                     Sponsored Placements
                   </h2>
-                  <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
+                  <p className="text-xs sm:text-sm text-[#575B66] mt-0.5">
                     Create, schedule, publish, pause, and remove advertisements displayed across Vendora.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex bg-white border border-stone-200 rounded-xl p-1">
+                  <div className="inline-flex bg-white border border-[#E5E4DF] rounded-xl p-1">
                     {(['all', 'active', 'scheduled', 'paused', 'expired'] as const).map((st) => (
                       <button
                         key={st}
@@ -1592,8 +1581,8 @@ export const AdminDashboardPage: React.FC = () => {
                         onClick={() => setAdStatusFilter(st)}
                         className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
                           adStatusFilter === st
-                            ? 'bg-stone-900 text-white'
-                            : 'text-stone-600 hover:text-stone-900'
+                            ? 'bg-[#141519] text-white'
+                            : 'text-[#575B66] hover:text-[#141519]'
                         }`}
                       >
                         {st}
@@ -1601,22 +1590,17 @@ export const AdminDashboardPage: React.FC = () => {
                     ))}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={openCreateAdForm}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  >
+                  <Button type="button" onClick={openCreateAdForm}>
                     <Plus className="w-4 h-4" />
                     <span>Add Advertisement</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
 
-              {/* Create / Edit Advertisement Form */}
               {adFormOpen && (
-                <div className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-5">
-                  <div className="flex items-center justify-between border-b border-stone-200 pb-3">
-                    <h3 className="text-base font-bold text-stone-900">
+                <Card className="p-5 sm:p-6 space-y-5">
+                  <div className="flex items-center justify-between border-b border-[#E5E4DF] pb-3">
+                    <h3 className="font-display text-base font-bold text-[#141519]">
                       {editingAd ? 'Edit Advertisement' : 'Create Advertisement'}
                     </h3>
                     <button
@@ -1625,7 +1609,7 @@ export const AdminDashboardPage: React.FC = () => {
                         setAdFormOpen(false);
                         setEditingAd(null);
                       }}
-                      className="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#575B66] hover:bg-[#F2F1ED] cursor-pointer"
                       aria-label="Close form"
                     >
                       <X className="w-4 h-4" />
@@ -1633,9 +1617,8 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Image Upload + Preview */}
-                    <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 p-4 bg-stone-50 border border-stone-200 rounded-xl">
-                      <div className="w-28 h-24 rounded-xl bg-white border border-stone-200 overflow-hidden flex items-center justify-center shrink-0">
+                    <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 p-4 bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl">
+                      <div className="w-28 h-24 rounded-xl bg-white border border-[#E5E4DF] overflow-hidden flex items-center justify-center shrink-0">
                         {adImageUrl ? (
                           <img
                             src={adImageUrl}
@@ -1644,16 +1627,16 @@ export const AdminDashboardPage: React.FC = () => {
                             referrerPolicy="no-referrer"
                           />
                         ) : (
-                          <Megaphone className="w-6 h-6 text-stone-300" />
+                          <Megaphone className="w-6 h-6 text-[#8A8F99]" />
                         )}
                       </div>
 
                       <div className="space-y-2 flex-1">
-                        <label className="block text-xs font-semibold text-stone-700">
+                        <Label className="text-xs font-semibold text-[#141519]">
                           Advertisement Image *
-                        </label>
+                        </Label>
                         <div className="flex flex-wrap items-center gap-3">
-                          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-xs font-semibold text-stone-800 cursor-pointer">
+                          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#E5E4DF] hover:bg-[#F2F1ED] text-xs font-semibold text-[#141519] cursor-pointer transition-colors">
                             {isUploadingAdImage ? (
                               <>
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1674,77 +1657,64 @@ export const AdminDashboardPage: React.FC = () => {
                             />
                           </label>
                           {adImageUrl && (
-                            <span className="text-[11px] font-mono text-stone-500 truncate max-w-xs">
+                            <span className="text-[11px] font-mono text-[#575B66] truncate max-w-xs">
                               {adImageUrl}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-stone-500">
+                        <p className="text-[11px] text-[#575B66]">
                           JPG, PNG, or WEBP up to 5 MB. Stored permanently in Vendora database storage.
                         </p>
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Title *
-                      </label>
-                      <input
+                    <div className="space-y-1">
+                      <Label>Title *</Label>
+                      <Input
                         type="text"
                         value={adTitle}
                         onChange={(e) => setAdTitle(e.target.value)}
                         placeholder="e.g. Lagos Leather Craft Clearance"
-                        className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Advertiser / Business Name *
-                      </label>
-                      <input
+                    <div className="space-y-1">
+                      <Label>Advertiser / Business Name *</Label>
+                      <Input
                         type="text"
                         value={adAdvertiserName}
                         onChange={(e) => setAdAdvertiserName(e.target.value)}
                         placeholder="e.g. Kolawole Artisan Studio"
-                        className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
                       />
                     </div>
 
-                    <div className="md:col-span-2">
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Short Description
-                      </label>
-                      <textarea
+                    <div className="md:col-span-2 space-y-1">
+                      <Label>Short Description</Label>
+                      <Textarea
                         rows={2}
                         value={adDescription}
                         onChange={(e) => setAdDescription(e.target.value)}
                         placeholder="Concise promotional summary shown to shoppers..."
-                        className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Destination / Product Contact Link *
-                      </label>
-                      <input
+                    <div className="space-y-1">
+                      <Label>Destination / Product Contact Link *</Label>
+                      <Input
                         type="text"
                         value={adDestinationUrl}
                         onChange={(e) => setAdDestinationUrl(e.target.value)}
                         placeholder="https://wa.me/234... or /shops/store-slug"
-                        className="w-full px-3 py-2 text-sm font-mono bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
+                        className="font-mono"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Placement Location on Vendora *
-                      </label>
+                    <div className="space-y-1">
+                      <Label>Placement Location on Vendora *</Label>
                       <select
                         value={adPlacement}
                         onChange={(e) => setAdPlacement(e.target.value as AdvertisementPlacement)}
-                        className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
+                        className="flex h-10 w-full rounded-xl border border-[#E5E4DF] bg-[#F8F8F6] px-3.5 py-2 text-sm text-[#141519] focus:border-[#0B6B50] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B6B50]/15 cursor-pointer"
                       >
                         {PLACEMENT_OPTIONS.map((p) => (
                           <option key={p.value} value={p.value}>
@@ -1754,98 +1724,89 @@ export const AdminDashboardPage: React.FC = () => {
                       </select>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Start Date *
-                      </label>
-                      <input
+                    <div className="space-y-1">
+                      <Label>Start Date *</Label>
+                      <Input
                         type="datetime-local"
                         value={adStartDate}
                         onChange={(e) => setAdStartDate(e.target.value)}
-                        className="w-full px-3 py-2 text-sm font-mono bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
+                        className="font-mono"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        End Date (Auto-expires after) *
-                      </label>
-                      <input
+                    <div className="space-y-1">
+                      <Label>End Date (Auto-expires after) *</Label>
+                      <Input
                         type="datetime-local"
                         value={adEndDate}
                         onChange={(e) => setAdEndDate(e.target.value)}
-                        className="w-full px-3 py-2 text-sm font-mono bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
+                        className="font-mono"
                       />
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-stone-200">
-                    <button
+                  <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#E5E4DF]">
+                    <Button
                       type="button"
+                      variant="secondary"
                       onClick={() => {
                         setAdFormOpen(false);
                         setEditingAd(null);
                       }}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 cursor-pointer"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="outline"
                       disabled={isSavingAd || isUploadingAdImage}
                       onClick={() => handleSaveAd('paused')}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-800 bg-white border border-stone-300 hover:bg-stone-50 cursor-pointer disabled:opacity-50"
                     >
                       Save as Paused
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="emerald"
                       disabled={isSavingAd || isUploadingAdImage}
                       onClick={() => handleSaveAd('published')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 cursor-pointer disabled:opacity-50"
                     >
                       {isSavingAd && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       <span>{editingAd ? 'Update & Publish' : 'Save & Publish'}</span>
-                    </button>
+                    </Button>
                   </div>
-                </div>
+                </Card>
               )}
 
-              {/* Advertisements List */}
-              <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden">
+              <Card className="overflow-hidden">
                 {adsLoading && ads.length === 0 ? (
-                  <div className="py-12 text-center text-stone-500 text-sm">
-                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-700" />
+                  <div className="py-12 text-center text-[#575B66] text-sm">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-[#0B6B50]" />
                     Loading advertisements...
                   </div>
                 ) : filteredAds.length === 0 ? (
                   <div className="py-14 px-4 text-center space-y-3">
-                    <Megaphone className="w-8 h-8 text-stone-300 mx-auto" />
+                    <Megaphone className="w-8 h-8 text-[#8A8F99] mx-auto" />
                     <div>
-                      <h3 className="text-sm font-bold text-stone-900">
+                      <h3 className="font-display text-sm font-bold text-[#141519]">
                         {ads.length === 0
                           ? 'No advertisements created yet'
                           : 'No advertisements match your current filter'}
                       </h3>
-                      <p className="text-xs text-stone-500 mt-1">
+                      <p className="text-xs text-[#575B66] mt-1">
                         {ads.length === 0
                           ? 'Create your first sponsored placement to display it on the Vendora marketplace.'
                           : 'Try switching status tabs or clearing the search box.'}
                       </p>
                     </div>
                     {ads.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={openCreateAdForm}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold cursor-pointer"
-                      >
+                      <Button type="button" size="sm" onClick={openCreateAdForm}>
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add Advertisement</span>
-                      </button>
+                      </Button>
                     )}
                   </div>
                 ) : (
-                  <div className="divide-y divide-stone-100">
+                  <div className="divide-y divide-[#E5E4DF]">
                     {filteredAds.map((ad) => {
                       const placementLabel =
                         PLACEMENT_OPTIONS.find((p) => p.value === ad.placement)?.label ||
@@ -1854,40 +1815,40 @@ export const AdminDashboardPage: React.FC = () => {
                       return (
                         <div
                           key={ad.id}
-                          className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-stone-50/70 transition-colors"
+                          className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#F8F8F6] transition-colors"
                         >
                           <div className="flex items-start gap-4 min-w-0">
                             <img
                               src={ad.imageUrl}
                               alt={ad.title}
                               referrerPolicy="no-referrer"
-                              className="w-20 h-16 rounded-xl object-cover border border-stone-200 bg-stone-100 shrink-0"
+                              className="w-20 h-16 rounded-xl object-cover border border-[#E5E4DF] bg-[#F2F1ED] shrink-0"
                             />
                             <div className="min-w-0 space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-sm font-bold text-stone-900 truncate">
+                                <h3 className="text-sm font-bold text-[#141519] truncate">
                                   {ad.title}
                                 </h3>
                                 {getAdStatusBadge(ad)}
-                                <span className="text-xs font-medium text-stone-500">
+                                <span className="text-xs font-medium text-[#575B66]">
                                   · {placementLabel}
                                 </span>
                               </div>
 
-                              <p className="text-xs text-stone-600 line-clamp-1">
+                              <p className="text-xs text-[#575B66] line-clamp-1">
                                 Advertiser:{' '}
-                                <span className="font-semibold text-stone-800">
+                                <span className="font-semibold text-[#141519]">
                                   {ad.advertiserName}
                                 </span>
                                 {ad.description ? ` — ${ad.description}` : ''}
                               </p>
 
-                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-stone-500 tabular-nums">
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[#575B66] tabular-nums">
                                 <span>
                                   {formatDateTimeShort(ad.startDate)} →{' '}
                                   {formatDateTimeShort(ad.endDate)}
                                 </span>
-                                <span className="inline-flex items-center gap-1 text-emerald-700 truncate max-w-xs">
+                                <span className="inline-flex items-center gap-1 text-[#0B6B50] truncate max-w-xs">
                                   <ExternalLink className="w-3 h-3 shrink-0" />
                                   {ad.destinationUrl}
                                 </span>
@@ -1897,14 +1858,16 @@ export const AdminDashboardPage: React.FC = () => {
 
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
                             {!isExpired && (
-                              <button
+                              <Button
                                 type="button"
+                                variant="outline"
+                                size="sm"
                                 onClick={() => handleToggleAdPublish(ad)}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                                className={
                                   ad.status === 'published'
                                     ? 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-200'
-                                    : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
-                                }`}
+                                    : 'text-[#0B6B50] bg-[#EBF7F2] hover:bg-[#DFF2E9] border-[#CBEAD9]'
+                                }
                               >
                                 {ad.status === 'published' ? (
                                   <>
@@ -1917,116 +1880,110 @@ export const AdminDashboardPage: React.FC = () => {
                                     <span>Publish</span>
                                   </>
                                 )}
-                              </button>
+                              </Button>
                             )}
 
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => openEditAdForm(ad)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stone-200 transition-colors cursor-pointer"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               <span>Edit</span>
-                            </button>
+                            </Button>
 
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => setDeleteTargetAd(ad)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer"
+                              className="text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-200"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       );
                     })}
                   </div>
                 )}
-              </div>
-            </section>
+              </Card>
+            </motion.section>
           )}
         </main>
       </div>
 
-      {/* ============================================================== */}
-      {/* PERMANENT ACCOUNT DELETION CONFIRMATION MODAL                  */}
-      {/* ============================================================== */}
-      {deleteTargetAccount && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs">
-          <div className="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      {/* PERMANENT ACCOUNT DELETION CONFIRMATION DIALOG */}
+      <AlertDialog
+        open={!!deleteTargetAccount}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingAccount) setDeleteTargetAccount(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-stone-900">Delete Account</h3>
-                <p className="text-xs font-mono text-stone-500 break-all">
-                  {deleteTargetAccount.email}
+                <AlertDialogTitle>Delete Account</AlertDialogTitle>
+                <p className="text-xs font-mono text-[#575B66] break-all">
+                  {deleteTargetAccount?.email}
                 </p>
               </div>
             </div>
+            <AlertDialogDescription>
+              Are you sure you want to permanently delete this account? All associated storefront and marketplace records will be erased. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeletingAccount}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeletingAccount}
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirmDeleteAccount();
+              }}
+            >
+              {isDeletingAccount && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Permanently Delete Account</span>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-            <p className="text-sm text-stone-700 leading-relaxed">
-              Are you sure you want to permanently delete this account? This action cannot be undone.
-            </p>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                disabled={isDeletingAccount}
-                onClick={() => setDeleteTargetAccount(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 cursor-pointer disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeletingAccount}
-                onClick={handleConfirmDeleteAccount}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer disabled:opacity-50"
-              >
-                {isDeletingAccount && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Permanently Delete Account</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ============================================================== */}
-      {/* ADVERTISEMENT DELETION CONFIRMATION MODAL                      */}
-      {/* ============================================================== */}
-      {deleteTargetAd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs">
-          <div className="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 className="text-base font-bold text-stone-900">Delete Advertisement</h3>
-            <p className="text-sm text-stone-600 leading-relaxed">
-              Are you sure you want to permanently delete &ldquo;{deleteTargetAd.title}&rdquo;? It
-              will immediately stop appearing on Vendora.
-            </p>
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                disabled={isDeletingAd}
-                onClick={() => setDeleteTargetAd(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeletingAd}
-                onClick={handleConfirmDeleteAd}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer disabled:opacity-50"
-              >
-                {isDeletingAd && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Delete Advertisement</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ADVERTISEMENT DELETION CONFIRMATION DIALOG */}
+      <AlertDialog
+        open={!!deleteTargetAd}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingAd) setDeleteTargetAd(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Advertisement</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to permanently delete &ldquo;{deleteTargetAd?.title}&rdquo;? It will immediately stop appearing on Vendora.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeletingAd}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeletingAd}
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirmDeleteAd();
+              }}
+            >
+              {isDeletingAd && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Delete Advertisement</span>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

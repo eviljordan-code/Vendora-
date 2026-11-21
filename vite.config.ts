@@ -4,7 +4,8 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  const isProd = mode === 'production';
   return {
     plugins: [
       react(),
@@ -49,16 +50,24 @@ export default defineConfig(() => {
           clientsClaim: true,
           skipWaiting: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: isProd ? ['**/*.{js,css,html,ico,png,svg,woff,woff2}'] : [],
           globIgnores: ['**/assets/aistudio/**'],
-          navigateFallback: '/index.html',
+          navigateFallback: isProd ? '/index.html' : null,
           navigateFallbackDenylist: [
             /^\/api\//,
             /^\/uploads\//,
             /^\/auth\/callback/,
             /^\/manifest\.webmanifest$/,
+            /^\/_aistudio-iframe\.js/,
+            /^\/__aistudio_internal_control_plane\//,
+            /^\/warmup\.html$/,
           ],
           runtimeCaching: [
+            {
+              // Never cache AI Studio preview bridge or control plane endpoints
+              urlPattern: /^https?:\/\/[^/]+\/(?:_aistudio-iframe\.js|__aistudio_internal_control_plane\/|warmup\.html).*/i,
+              handler: 'NetworkOnly',
+            },
             {
               // Never cache dynamic marketplace APIs (products, vendors, ads, auth, admin)
               urlPattern: /^https?:\/\/[^/]+\/api\/.*/i,
@@ -122,10 +131,23 @@ export default defineConfig(() => {
         },
         devOptions: {
           enabled: true,
-          type: 'module',
-          navigateFallback: 'index.html',
+          type: 'classic',
+          suppressWarnings: true,
         },
       }),
+      {
+        name: 'strip-redundant-pwa-dev-hmr-script',
+        apply: 'serve',
+        transformIndexHtml: {
+          order: 'post',
+          handler(html) {
+            return html.replace(
+              /<script id="vite-plugin-pwa:register-dev-sw"[^>]*>[\s\S]*?<\/script>\s*/g,
+              ''
+            );
+          },
+        },
+      },
     ],
     resolve: {
       alias: {

@@ -1,11 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { Store, ShieldCheck, ArrowRight, MessageSquare, MapPin, SlidersHorizontal } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ShieldCheck, ArrowRight, MapPin, Star } from 'lucide-react';
+import { motion } from 'motion/react';
 import { api } from '../services/api';
 import { Seller } from '../types';
 import { useNavigation } from '../context/NavigationContext';
 import { useLocation } from '../context/LocationContext';
 import { NIGERIAN_STATES } from '../utils/nigeria-locations';
 import { formatDistance } from '../utils/distance';
+import { StoreAvatar } from '@/src/components/StoreAvatar';
+import { Card } from '@/src/components/ui/card';
+import { Button } from '@/src/components/ui/button';
+import { Skeleton } from '@/src/components/ui/skeleton';
 
 export const ShopsDirectoryPage: React.FC = () => {
   const { navigate } = useNavigation();
@@ -13,7 +18,7 @@ export const ShopsDirectoryPage: React.FC = () => {
   const [sellers, setSellers] = useState<Seller[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedState, setSelectedState] = useState<string>(userLoc?.state || '');
-  const [sortBy, setSortBy] = useState<string>('default');
+  const [sortBy, setSortBy] = useState<'default' | 'products' | 'rating'>('default');
 
   useEffect(() => {
     if (userLoc?.state && !selectedState) {
@@ -38,54 +43,54 @@ export const ShopsDirectoryPage: React.FC = () => {
       }
     }
     load();
-  }, [selectedState, sortBy, userLoc]);
+  }, [selectedState, userLoc]);
+
+  const sortedSellers = useMemo(() => {
+    const copy = [...sellers];
+    if (sortBy === 'products') {
+      copy.sort((a, b) => (b.productCount || 0) - (a.productCount || 0));
+    } else if (sortBy === 'rating') {
+      copy.sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0));
+    }
+    return copy;
+  }, [sellers, sortBy]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Directory Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-stone-200">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E5E4DF]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
-            Verified Independent Merchant Shops
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141519]">
+            Verified Merchant Directory
           </h1>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1 max-w-2xl">
-            Browse verified craft sellers across Nigeria or discover shops located in your selected region.
+          <p className="text-xs sm:text-sm text-[#575B66] mt-1 max-w-2xl">
+            Browse verified independent storefronts across Nigeria or filter merchants near your location.
           </p>
         </div>
 
-        {/* Customer Location Pill */}
-        <div className="flex items-center gap-2">
-          {userLoc ? (
-            <button
-              onClick={openLocationModal}
-              className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-1.5 hover:bg-emerald-100 transition-colors cursor-pointer"
-            >
-              <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Browsing in: <strong>{userLoc.city ? `${userLoc.city}, ` : ''}{userLoc.state}</strong></span>
-              <span className="text-[10px] text-emerald-700 underline ml-1">Change</span>
-            </button>
-          ) : (
-            <button
-              onClick={openLocationModal}
-              className="px-3 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-stone-700 text-xs font-medium flex items-center gap-1.5 hover:bg-stone-200 transition-colors cursor-pointer"
-            >
-              <MapPin className="w-3.5 h-3.5 text-stone-500" />
-              <span>Filter by Your Location</span>
-            </button>
-          )}
-        </div>
+        <Button
+          type="button"
+          variant={userLoc ? 'secondary' : 'outline'}
+          size="sm"
+          onClick={openLocationModal}
+          className={userLoc ? 'bg-[#EBF7F2] text-[#095741] border border-[#BFE3D5]' : ''}
+        >
+          <MapPin className="w-3.5 h-3.5 text-[#0B6B50]" />
+          <span>
+            {userLoc
+              ? `${userLoc.city ? `${userLoc.city}, ` : ''}${userLoc.state} · Change`
+              : 'Filter by Location'}
+          </span>
+        </Button>
       </div>
 
-      {/* Filter and Sort Bar */}
-      <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 flex flex-wrap items-center justify-between gap-4 text-xs">
+      <Card className="p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          {/* State Filter */}
-          <div className="flex items-center gap-1.5">
-            <span className="font-semibold text-stone-700">State:</span>
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-[#575B66]">State:</span>
             <select
               value={selectedState}
               onChange={(e) => setSelectedState(e.target.value)}
-              className="px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg text-stone-900 text-xs focus:outline-none focus:border-stone-900"
+              className="h-9 px-3 bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl text-[#141519] text-xs font-medium focus:outline-none focus:border-[#0B6B50]"
             >
               <option value="">All Nigerian States</option>
               {NIGERIAN_STATES.map((st) => (
@@ -95,84 +100,120 @@ export const ShopsDirectoryPage: React.FC = () => {
               ))}
             </select>
           </div>
+
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-[#575B66]">Sort:</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="h-9 px-3 bg-[#F8F8F6] border border-[#E5E4DF] rounded-xl text-[#141519] text-xs font-medium focus:outline-none focus:border-[#0B6B50]"
+            >
+              <option value="default">Featured Order</option>
+              <option value="products">Most Products</option>
+              <option value="rating">Highest Rated</option>
+            </select>
+          </div>
         </div>
 
-        <span className="text-stone-500 font-medium">
-          Showing <strong>{sellers.length}</strong> {sellers.length === 1 ? 'store' : 'stores'}
+        <span className="text-[#575B66] font-medium tabular-nums">
+          Showing <strong className="text-[#141519]">{sortedSellers.length}</strong>{' '}
+          {sortedSellers.length === 1 ? 'store' : 'stores'}
         </span>
-      </div>
+      </Card>
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-48 bg-stone-100 rounded-xl animate-pulse" />
+            <Skeleton key={i} className="h-52 rounded-2xl" />
           ))}
         </div>
-      ) : sellers.length === 0 ? (
-        <div className="bg-white rounded-xl border border-stone-200 p-12 text-center space-y-3">
-          <p className="text-sm font-semibold text-stone-900">No merchant shops found matching your filters</p>
-          <p className="text-xs text-stone-500">
-            Try selecting "All Nigerian States" or choose a different state or city.
+      ) : sortedSellers.length === 0 ? (
+        <Card className="p-12 text-center space-y-3">
+          <h3 className="font-display text-base font-bold text-[#141519]">
+            No merchant shops match this filter
+          </h3>
+          <p className="text-xs sm:text-sm text-[#575B66]">
+            Try selecting &ldquo;All Nigerian States&rdquo; to view all verified stores.
           </p>
-          <button
-            onClick={() => setSelectedState('')}
-            className="px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-semibold hover:bg-stone-800 transition-colors cursor-pointer"
-          >
+          <Button type="button" onClick={() => setSelectedState('')}>
             Clear State Filter
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {sellers.map((seller) => (
-            <div
+          {sortedSellers.map((seller) => (
+            <motion.div
               key={seller.id}
+              whileHover={{ y: -2 }}
+              transition={{ duration: 0.15 }}
               onClick={() => navigate(`/shops/${seller.slug}`)}
-              className="bg-white rounded-xl border border-stone-200 p-6 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
             >
-              <div>
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-12 h-12 rounded-xl bg-stone-900 text-white flex items-center justify-center font-bold text-lg shrink-0">
-                    <Store className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-stone-900">{seller.shopName}</h3>
-                    <div className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
-                      <ShieldCheck className="w-3 h-3" />
-                      <span>Verified Merchant</span>
+              <Card className="p-6 h-full hover:border-[#0B6B50] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group">
+                <div>
+                  <div className="flex items-center gap-3.5 mb-3">
+                    <StoreAvatar
+                      src={seller.logoUrl}
+                      alt={seller.shopName}
+                      className="w-12 h-12 rounded-xl bg-[#F2F1ED] border border-[#E5E4DF] flex items-center justify-center shrink-0 overflow-hidden"
+                      iconClassName="w-5 h-5 text-[#575B66]"
+                    />
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base font-bold text-[#141519] group-hover:text-[#0B6B50] transition-colors truncate">
+                        {seller.shopName}
+                      </h3>
+                      <div className="text-xs text-[#0B6B50] font-medium flex items-center gap-1 mt-0.5">
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                        <span>Verified Merchant</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Location & Distance Pill */}
-                {(seller.city || seller.state || seller.location) && (
-                  <div className="mb-3 flex items-center gap-2 flex-wrap text-[11px]">
-                    <span className="text-stone-600 bg-stone-100 px-2 py-0.5 rounded-full flex items-center gap-1 font-medium">
-                      <MapPin className="w-3 h-3 text-stone-500" />
-                      {seller.city ? `${seller.city}, ${seller.state}` : seller.state || seller.location}
-                    </span>
-                    {seller.distanceKm !== undefined && seller.distanceKm !== null && (
-                      <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">
-                        ~{formatDistance(seller.distanceKm)}
+                  <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#575B66]">
+                    {(seller.city || seller.state || seller.location) && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-[#0B6B50]" />
+                        <span>
+                          {seller.city
+                            ? `${seller.city}, ${seller.state}`
+                            : seller.state || seller.location}
+                        </span>
                       </span>
                     )}
+                    {seller.distanceKm !== undefined && seller.distanceKm !== null && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[#0B6B50] font-semibold tabular-nums">
+                          ~{formatDistance(seller.distanceKm)}
+                        </span>
+                      </>
+                    )}
+                    {seller.averageRating && seller.totalReviews && seller.totalReviews > 0 ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 text-[#141519] font-semibold tabular-nums">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          {seller.averageRating.toFixed(1)} ({seller.totalReviews})
+                        </span>
+                      </>
+                    ) : null}
                   </div>
-                )}
 
-                <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed mb-4">
-                  {seller.description}
-                </p>
-              </div>
+                  <p className="text-xs sm:text-sm text-[#575B66] line-clamp-3 leading-relaxed mb-4">
+                    {seller.description}
+                  </p>
+                </div>
 
-              <div className="pt-4 border-t border-stone-100 flex items-center justify-between text-xs">
-                <span className="text-stone-500">
-                  <strong className="text-stone-900 tabular-nums">{seller.productCount || 0}</strong> products
-                </span>
-                <span className="font-semibold text-stone-900 flex items-center gap-1">
-                  Visit Shop
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </span>
-              </div>
-            </div>
+                <div className="pt-4 border-t border-[#F0EFEA] flex items-center justify-between text-xs">
+                  <span className="text-[#575B66] tabular-nums">
+                    <strong className="text-[#141519]">{seller.productCount || 0}</strong> products
+                  </span>
+                  <span className="font-semibold text-[#0B6B50] flex items-center gap-1">
+                    <span>Visit Shop</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </span>
+                </div>
+              </Card>
+            </motion.div>
           ))}
         </div>
       )}

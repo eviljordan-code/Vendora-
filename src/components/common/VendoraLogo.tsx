@@ -14,54 +14,26 @@ export const VendoraIcon: React.FC<{ sizeClass?: string; className?: string }> =
 }) => {
   return (
     <div
-      className={`relative inline-flex items-center justify-center shrink-0 rounded-2xl overflow-hidden shadow-xs bg-stone-900 border border-stone-800/80 ${sizeClass} ${className}`}
+      className={`relative inline-flex items-center justify-center shrink-0 rounded-xl overflow-hidden bg-[#141519] border border-white/10 shadow-xs ${sizeClass} ${className}`}
     >
       <svg
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full p-2"
+        className="w-full h-full p-1.5"
       >
-        {/* Left Wing (Emerald accent) */}
-        <path
-          d="M14 17L27 47H34L21 17H14Z"
-          fill="url(#v_left_grad)"
-        />
-        {/* Right Wing (White & Amber overlap) */}
-        <path
-          d="M50 17L33 47H40L50 17Z"
-          fill="url(#v_right_grad)"
-          opacity="0.9"
-        />
-        <path
-          d="M30 47L47 17H39.5L26.5 47H30Z"
-          fill="#FFFFFF"
-        />
-        {/* Center vertex gem */}
-        <circle cx="32" cy="46" r="2.5" fill="#F59E0B" />
-
+        <path d="M13 16L27 48H34L20.5 16H13Z" fill="url(#v_left_emerald)" />
+        <path d="M51 16L33.5 48H40.5L51 16Z" fill="url(#v_right_amber)" opacity="0.95" />
+        <path d="M29.5 48L47.5 16H39.8L26.2 48H29.5Z" fill="#FFFFFF" />
+        <circle cx="32" cy="46.5" r="2.3" fill="#F59E0B" />
         <defs>
-          <linearGradient
-            id="v_left_grad"
-            x1="14"
-            y1="17"
-            x2="34"
-            y2="47"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop stopColor="#10B981" />
-            <stop offset="1" stopColor="#059669" />
+          <linearGradient id="v_left_emerald" x1="13" y1="16" x2="34" y2="48" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#34D399" />
+            <stop offset="1" stopColor="#0B6B50" />
           </linearGradient>
-          <linearGradient
-            id="v_right_grad"
-            x1="33"
-            y1="47"
-            x2="50"
-            y2="17"
-            gradientUnits="userSpaceOnUse"
-          >
+          <linearGradient id="v_right_amber" x1="33.5" y1="48" x2="51" y2="16" gradientUnits="userSpaceOnUse">
             <stop stopColor="#FDE047" />
-            <stop offset="1" stopColor="#F59E0B" />
+            <stop offset="1" stopColor="#D97706" />
           </linearGradient>
         </defs>
       </svg>
@@ -77,33 +49,33 @@ export const VendoraLogo: React.FC<VendoraLogoProps> = ({
   showSubtitle = false,
 }) => {
   const sizeMap = {
-    xs: { icon: 'w-6 h-6', text: 'text-sm', sub: 'text-[9px]' },
-    sm: { icon: 'w-7 h-7', text: 'text-base', sub: 'text-[10px]' },
-    md: { icon: 'w-9 h-9', text: 'text-lg', sub: 'text-[10px]' },
-    lg: { icon: 'w-12 h-12', text: 'text-2xl', sub: 'text-xs' },
-    xl: { icon: 'w-16 h-16', text: 'text-3xl', sub: 'text-xs' },
+    xs: { icon: 'w-6 h-6', text: 'text-sm', sub: 'text-[10px]' },
+    sm: { icon: 'w-8 h-8', text: 'text-[17px]', sub: 'text-[10px]' },
+    md: { icon: 'w-9 h-9', text: 'text-lg', sub: 'text-[11px]' },
+    lg: { icon: 'w-11 h-11', text: 'text-2xl', sub: 'text-xs' },
+    xl: { icon: 'w-14 h-14', text: 'text-3xl', sub: 'text-xs' },
   };
 
   const currentSize = sizeMap[size];
-  const textColor = theme === 'light' ? 'text-white' : 'text-stone-900';
-  const subColor = theme === 'light' ? 'text-stone-400' : 'text-stone-500';
+  const textColor = theme === 'light' ? 'text-white' : 'text-[#141519]';
+  const subColor = theme === 'light' ? 'text-stone-400' : 'text-[#575B66]';
 
   if (variant === 'icon') {
     return <VendoraIcon sizeClass={currentSize.icon} className={className} />;
   }
 
   return (
-    <div className={`inline-flex items-center gap-2 select-none shrink-0 whitespace-nowrap ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 select-none shrink-0 whitespace-nowrap ${className}`}>
       <VendoraIcon sizeClass={currentSize.icon} />
       <div className="flex flex-col justify-center leading-none shrink-0">
         <span
-          className={`font-black tracking-wider font-sans ${currentSize.text} ${textColor} whitespace-nowrap`}
+          className={`font-display font-bold tracking-tight ${currentSize.text} ${textColor} whitespace-nowrap`}
         >
-          VENDORA
+          Vendora
         </span>
         {showSubtitle && (
           <span className={`font-medium tracking-wide mt-0.5 ${currentSize.sub} ${subColor}`}>
-            Multi-Vendor Marketplace
+            Nigerian Multi-Vendor Marketplace
           </span>
         )}
       </div>

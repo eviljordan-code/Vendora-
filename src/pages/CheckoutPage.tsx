@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   MessageSquare,
   ArrowLeft,
@@ -16,13 +17,22 @@ import {
   Star,
   ShieldCheck,
   WifiOff,
+  RefreshCw,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useCart } from '../context/CartContext';
 import { useNavigation } from '../context/NavigationContext';
 import { formatCurrency, CustomerOrderInfo, buildWhatsappUrl } from '../utils/whatsapp';
 import { SellerGroupedCart, ValidateCartResponse } from '../types';
 import { api } from '../services/api';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { Button } from '@/src/components/ui/button';
+import { Card } from '@/src/components/ui/card';
+import { Badge } from '@/src/components/ui/badge';
+import { Input } from '@/src/components/ui/input';
+import { Textarea } from '@/src/components/ui/textarea';
+import { Label } from '@/src/components/ui/label';
+import { Separator } from '@/src/components/ui/separator';
 
 export const CheckoutPage: React.FC = () => {
   const { items, clearSellerItems, clearCart, validateCartWithServer } = useCart();
@@ -47,13 +57,14 @@ export const CheckoutPage: React.FC = () => {
     try {
       const saved = localStorage.getItem('markethub_created_orders');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch {
+      // ignore
+    }
     return {};
   });
   const [isCreatingOrder, setIsCreatingOrder] = useState<Record<string, boolean>>({});
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  // Sync customer info to localStorage
   useEffect(() => {
     try {
       localStorage.setItem('markethub_customer_info', JSON.stringify(customerInfo));
@@ -62,7 +73,6 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [customerInfo]);
 
-  // Validate on mount and whenever items or customerInfo change
   const runValidation = async () => {
     setIsValidating(true);
     try {
@@ -88,7 +98,10 @@ export const CheckoutPage: React.FC = () => {
   };
 
   const handleOpenWhatsapp = async (group: SellerGroupedCart) => {
-    if (!isOnline) return;
+    if (!isOnline) {
+      toast.error('Internet connection required to verify and send order');
+      return;
+    }
     if (!group.isValidWhatsapp || !group.whatsappUrl) return;
 
     let orderCode = createdOrders[group.seller.id]?.orderCode;
@@ -118,7 +131,9 @@ export const CheckoutPage: React.FC = () => {
         setCreatedOrders(updatedOrders);
         try {
           localStorage.setItem('markethub_created_orders', JSON.stringify(updatedOrders));
-        } catch {}
+        } catch {
+          // ignore
+        }
       } catch (err) {
         console.error('Error creating order reference in database:', err);
       } finally {
@@ -126,52 +141,50 @@ export const CheckoutPage: React.FC = () => {
       }
     }
 
-    // Append order reference to WhatsApp text if available
     let targetUrl = group.whatsappUrl;
     if (orderCode && group.seller.whatsappNumber) {
       const enhancedMessage = `${group.whatsappMessage}\n\n*Official Order Reference:* ${orderCode}\n_(Keep this code to verify your purchase and review this merchant on Vendora)_`;
       targetUrl = buildWhatsappUrl(group.seller.whatsappNumber, enhancedMessage).url || group.whatsappUrl;
     }
 
-    // Direct user action to open WhatsApp
     window.open(targetUrl, '_blank', 'noopener,noreferrer');
 
-    // Track genuine WhatsApp contact click in PostgreSQL analytics
     const visitorId = localStorage.getItem('vendora_visitor_id') || undefined;
     const primaryItem = group.items[0];
-    api.trackAnalyticsEvent({
-      eventType: 'whatsapp_click',
-      sellerId: group.seller.id,
-      productId: primaryItem?.productId,
-      productName: primaryItem?.product?.name,
-      visitorId,
-    }).catch(() => {});
+    api
+      .trackAnalyticsEvent({
+        eventType: 'whatsapp_click',
+        sellerId: group.seller.id,
+        productId: primaryItem?.productId,
+        productName: primaryItem?.product?.name,
+        visitorId,
+      })
+      .catch(() => {});
 
-    // Mark this seller as contacted in UI state (cart is NOT deleted)
     setContactedSellers((prev) => ({ ...prev, [group.seller.id]: true }));
   };
 
   const handleRemoveSellerItems = (group: SellerGroupedCart) => {
     const productIds = group.items.map((it) => it.productId);
     clearSellerItems(group.seller.id, productIds);
+    toast.success(`Cleared ${group.seller.shopName} items from cart`);
   };
 
   if (items.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4 text-stone-400">
-          <ShoppingBag className="w-8 h-8" />
-        </div>
-        <h2 className="text-xl font-bold text-stone-900">Your shopping cart is empty</h2>
-        <p className="text-sm text-stone-500 mt-2 max-w-md mx-auto">
-          Add products from our verified independent sellers before initiating WhatsApp checkout.
-        </p>
-        <button
-          onClick={() => navigate('/products')}
-          className="mt-6 px-5 py-2.5 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 transition-colors cursor-pointer"
-        >
-          Explore Marketplace Products
-        </button>
+        <Card className="p-10 sm:p-12 space-y-4">
+          <div className="w-16 h-16 bg-[#F2F1ED] rounded-2xl flex items-center justify-center mx-auto text-[#8E929E]">
+            <ShoppingBag className="w-8 h-8" />
+          </div>
+          <h2 className="font-display text-xl font-bold text-[#141519]">Your shopping cart is empty</h2>
+          <p className="text-xs sm:text-sm text-[#575B66] max-w-md mx-auto leading-relaxed">
+            Add products from our verified independent sellers before initiating WhatsApp checkout.
+          </p>
+          <Button onClick={() => navigate('/products')} variant="emerald" size="lg">
+            Explore Marketplace Products
+          </Button>
+        </Card>
       </div>
     );
   }
@@ -181,150 +194,165 @@ export const CheckoutPage: React.FC = () => {
   const sellerCount = sellerGroups.length;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header bar */}
-      <div className="flex items-center justify-between pb-6 border-b border-stone-200 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E5E4DF]">
         <div>
           <button
             onClick={() => navigate('/cart')}
-            className="flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-950 transition-colors mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#575B66] hover:text-[#141519] transition-colors mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Cart</span>
           </button>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141519]">
             WhatsApp Direct Checkout
           </h1>
-          <p className="text-xs text-stone-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#575B66] mt-0.5">
             Prices and stock verified live from database. Products are grouped by individual merchant.
           </p>
         </div>
 
-        <button
+        <Button
+          variant="outline"
+          size="sm"
           onClick={runValidation}
           disabled={isValidating}
-          className="text-xs font-medium text-stone-600 hover:text-stone-950 underline cursor-pointer"
+          className="self-start sm:self-auto"
         >
-          {isValidating ? 'Validating...' : 'Refresh verification'}
-        </button>
+          <RefreshCw className={`w-3.5 h-3.5 ${isValidating ? 'animate-spin' : ''}`} />
+          <span>{isValidating ? 'Validating...' : 'Refresh verification'}</span>
+        </Button>
       </div>
 
-      {/* Warnings / Notices if database refreshed prices or stock */}
+      {/* Warnings if database refreshed prices or stock */}
       {validationResult?.warnings && validationResult.warnings.length > 0 && (
-        <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+        <Card className="p-4 bg-amber-50 border-amber-200 text-amber-950">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <h4 className="text-xs font-semibold">Live Database Updates:</h4>
-              <ul className="text-xs text-amber-800 mt-1 space-y-1 list-disc list-inside">
+              <h4 className="text-xs font-bold">Live Database Updates:</h4>
+              <ul className="text-xs text-amber-900 mt-1 space-y-1 list-disc list-inside">
                 {validationResult.warnings.map((w, idx) => (
                   <li key={idx}>{w}</li>
                 ))}
               </ul>
             </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Explanation Banner */}
-      <div className="p-4 rounded-xl bg-stone-100 border border-stone-200 mb-8">
+      <Card className="p-4 sm:p-5 bg-[#F2F1ED]">
         <div className="flex items-start gap-3">
-          <Info className="w-5 h-5 text-stone-600 shrink-0 mt-0.5" />
-          <div className="text-xs text-stone-600 leading-relaxed space-y-1">
-            <p className="font-semibold text-stone-900">
-              How Multi-Seller WhatsApp Checkout works:
-            </p>
+          <div className="w-8 h-8 rounded-xl bg-white border border-[#E5E4DF] flex items-center justify-center shrink-0">
+            <Info className="w-4 h-4 text-[#0B6B50]" />
+          </div>
+          <div className="text-xs text-[#575B66] leading-relaxed space-y-1">
+            <p className="font-bold text-[#141519]">How Multi-Seller WhatsApp Checkout works:</p>
             <p>
-              Your cart contains items from <strong>{sellerCount} {sellerCount === 1 ? 'independent seller' : 'different independent sellers'}</strong>. Because each merchant ships and manages inventory independently, you will review and open a pre-filled WhatsApp conversation for each seller.
+              Your cart contains items from{' '}
+              <strong className="text-[#141519]">
+                {sellerCount} {sellerCount === 1 ? 'independent seller' : 'different independent sellers'}
+              </strong>
+              . Because each merchant ships and manages inventory independently, you will review and open a pre-filled WhatsApp conversation for each seller.
             </p>
-            <p className="text-stone-500 text-[11px]">
-              • Opening a seller&apos;s WhatsApp will NOT clear your cart or place an order automatically. You review and tap &ldquo;Send&rdquo; in WhatsApp.
+            <p className="text-[#8E929E] text-[11px]">
+              Opening a seller&apos;s WhatsApp will not clear your cart or place an order automatically. You review and tap Send in WhatsApp.
             </p>
           </div>
         </div>
-      </div>
+      </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Left 2 Columns: Seller Groups List */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-5">
           {isValidating && sellerGroups.length === 0 ? (
-            <div className="p-12 text-center bg-white rounded-xl border border-stone-200">
-              <div className="w-8 h-8 border-2 border-stone-900 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-xs font-medium text-stone-600">
+            <Card className="p-12 text-center">
+              <div className="w-8 h-8 border-2 border-[#0B6B50] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+              <p className="text-xs font-medium text-[#575B66]">
                 Verifying live prices and merchant status with database...
               </p>
-            </div>
+            </Card>
           ) : (
             sellerGroups.map((group, groupIdx) => {
               const seller = group.seller;
               const isContacted = contactedSellers[seller.id];
               const isPreviewOpen = expandedPreview[seller.id];
+              const orderCreated = createdOrders[seller.id];
 
               return (
-                <div
+                <Card
                   key={seller.id}
-                  className={`bg-white rounded-xl border transition-all ${
-                    isContacted ? 'border-emerald-300 shadow-xs' : 'border-stone-200'
+                  className={`overflow-hidden transition-all ${
+                    isContacted ? 'border-[#0B6B50] ring-1 ring-[#0B6B50]/20' : ''
                   }`}
                 >
                   {/* Seller Header */}
-                  <div className="p-4 sm:p-5 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-4 sm:p-5 border-b border-[#EFEEE9] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F8F8F6]/70">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-stone-100 text-stone-800 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-white border border-[#E5E4DF] text-[#0B6B50] flex items-center justify-center shrink-0">
                         <Store className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono font-medium text-stone-400">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] font-mono font-semibold text-[#8E929E]">
                             Seller {groupIdx + 1} of {sellerCount}
                           </span>
                           {isContacted && (
-                            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded flex items-center gap-1">
+                            <Badge variant="emerald">
                               <CheckCircle2 className="w-3 h-3" />
-                              WhatsApp Link Opened
-                            </span>
+                              <span>WhatsApp Link Opened</span>
+                            </Badge>
                           )}
                         </div>
-                        <h3 className="text-base font-bold text-stone-900">{seller.shopName}</h3>
-                        <p className="text-xs text-stone-500">
-                          Verified WhatsApp: <span className="font-mono">+{seller.whatsappNumber}</span>
+                        <h3 className="font-display text-base font-bold text-[#141519]">
+                          {seller.shopName}
+                        </h3>
+                        <p className="text-xs text-[#575B66]">
+                          Verified WhatsApp:{' '}
+                          <span className="font-mono text-[#141519]">+{seller.whatsappNumber}</span>
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-right sm:text-right">
-                      <div className="text-xs text-stone-500">Seller Subtotal</div>
-                      <div className="text-base font-bold text-stone-900 tabular-nums">
+                    <div className="sm:text-right">
+                      <div className="text-[11px] text-[#8E929E]">Seller Subtotal</div>
+                      <div className="font-sans text-lg font-semibold text-[#141519] tabular-nums">
                         {formatCurrency(group.subtotal)}
                       </div>
                     </div>
                   </div>
 
                   {/* Items in this seller group */}
-                  <div className="p-4 sm:p-5 divide-y divide-stone-100">
+                  <div className="p-4 sm:p-5 divide-y divide-[#EFEEE9]">
                     {group.items.map((item) => (
-                      <div key={item.productId} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4">
+                      <div
+                        key={item.productId}
+                        className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
+                      >
                         <div className="flex items-center gap-3 min-w-0">
                           {item.product.imageUrl && (
                             <img
                               src={item.product.imageUrl}
                               alt={item.product.name}
-                              className="w-12 h-12 object-cover rounded-md shrink-0 bg-stone-100"
+                              className="w-12 h-12 object-cover rounded-xl shrink-0 bg-[#F2F1ED] border border-[#E5E4DF]"
                               referrerPolicy="no-referrer"
                             />
                           )}
                           <div className="min-w-0">
-                            <h4 className="text-xs sm:text-sm font-semibold text-stone-900 truncate">
+                            <h4 className="text-xs sm:text-sm font-semibold text-[#141519] truncate">
                               {item.product.name}
                             </h4>
-                            <div className="text-xs text-stone-500">
-                              Qty: <span className="font-semibold text-stone-800">{item.quantity}</span> × {formatCurrency(item.product.price)}
+                            <div className="text-xs text-[#575B66] tabular-nums">
+                              Qty: <span className="font-semibold text-[#141519]">{item.quantity}</span> ×{' '}
+                              {formatCurrency(item.product.price)}
                             </div>
                           </div>
                         </div>
 
                         <div className="text-right shrink-0">
-                          <span className="text-xs sm:text-sm font-semibold text-stone-900 tabular-nums">
+                          <span className="text-xs sm:text-sm font-bold text-[#141519] tabular-nums">
                             {formatCurrency(item.lineTotal)}
                           </span>
                         </div>
@@ -333,37 +361,41 @@ export const CheckoutPage: React.FC = () => {
                   </div>
 
                   {/* Order Reference Receipt Card */}
-                  {createdOrders[seller.id] && (
-                    <div className="p-4 bg-emerald-50/90 border-t border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {orderCreated && (
+                    <div className="p-4 bg-[#EBF7F2] border-t border-[#BFE3D5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="emerald">
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            Order Reference Created
-                          </span>
-                          <span className="font-mono text-xs font-black text-stone-900 bg-white border border-emerald-200 px-2 py-0.5 rounded select-all shadow-2xs">
-                            {createdOrders[seller.id].orderCode}
+                            <span>Order Reference Created</span>
+                          </Badge>
+                          <span className="font-mono text-xs font-bold text-[#141519] bg-white border border-[#BFE3D5] px-2.5 py-0.5 rounded-lg select-all">
+                            {orderCreated.orderCode}
                           </span>
                         </div>
-                        <p className="text-[11px] text-emerald-900 leading-snug">
-                          Save this code! Once delivered, use it to submit a <strong>Verified Purchase Review</strong> for {seller.shopName}.
+                        <p className="text-[11px] text-[#095741] leading-snug">
+                          Save this code. Once delivered, use it to submit a{' '}
+                          <strong>Verified Purchase Review</strong> for {seller.shopName}.
                         </p>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={() => {
-                            navigator.clipboard.writeText(createdOrders[seller.id].orderCode);
-                            setCopiedCode(createdOrders[seller.id].orderCode);
+                            navigator.clipboard.writeText(orderCreated.orderCode);
+                            setCopiedCode(orderCreated.orderCode);
+                            toast.success('Order reference code copied');
                             setTimeout(() => setCopiedCode(null), 2000);
                           }}
-                          className="px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-white hover:bg-emerald-100/60 border border-emerald-200 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="border-[#BFE3D5] text-[#095741]"
                         >
-                          {copiedCode === createdOrders[seller.id].orderCode ? (
+                          {copiedCode === orderCreated.orderCode ? (
                             <>
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Copied!</span>
+                              <Check className="w-3.5 h-3.5 text-[#0B6B50]" />
+                              <span>Copied</span>
                             </>
                           ) : (
                             <>
@@ -371,26 +403,27 @@ export const CheckoutPage: React.FC = () => {
                               <span>Copy Code</span>
                             </>
                           )}
-                        </button>
+                        </Button>
 
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => navigate(`/shops/${seller.slug}`)}
-                          className="px-2.5 py-1.5 text-xs font-semibold text-stone-900 bg-emerald-200/80 hover:bg-emerald-200 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
                         >
-                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                          <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                           <span>Store Reviews</span>
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}
 
-                  {/* Action Bar for this seller */}
-                  <div className="p-4 sm:p-5 bg-stone-50/80 rounded-b-xl border-t border-stone-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                  {/* Action Bar */}
+                  <div className="p-4 sm:p-5 bg-[#F8F8F6] border-t border-[#E5E4DF] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => togglePreview(seller.id)}
-                      className="text-xs font-medium text-stone-600 hover:text-stone-900 flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-[#575B66] hover:text-[#141519] flex items-center gap-1 cursor-pointer"
                     >
                       {isPreviewOpen ? (
                         <>
@@ -405,69 +438,84 @@ export const CheckoutPage: React.FC = () => {
                       )}
                     </button>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {isContacted && (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleRemoveSellerItems(group)}
-                          className="px-3 py-2 text-xs font-semibold text-stone-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
-                          title="Remove this seller's products from cart since you've messaged them"
+                          className="text-[#575B66] hover:text-rose-700 hover:bg-rose-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Clear this shop&apos;s items</span>
-                        </button>
+                          <span>Clear shop items</span>
+                        </Button>
                       )}
 
                       {!isOnline ? (
-                        <div className="inline-flex items-center gap-1.5 text-xs text-amber-800 font-semibold px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
-                          <WifiOff className="w-3.5 h-3.5 shrink-0" />
-                          <span>Internet connection required for checkout</span>
-                        </div>
+                        <Badge variant="amber" className="py-2 px-3">
+                          <WifiOff className="w-3.5 h-3.5" />
+                          <span>Internet connection required</span>
+                        </Badge>
                       ) : group.isValidWhatsapp ? (
-                        <button
+                        <Button
                           type="button"
+                          variant="emerald"
+                          size="lg"
+                          disabled={isCreatingOrder[seller.id]}
                           onClick={() => handleOpenWhatsapp(group)}
-                          className="px-4 py-2.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs whitespace-nowrap"
                         >
-                          <MessageSquare className="w-4 h-4 fill-white text-white" />
-                          <span>Order from {seller.shopName} on WhatsApp</span>
+                          <MessageSquare className="w-4 h-4 fill-white" />
+                          <span>
+                            {isCreatingOrder[seller.id]
+                              ? 'Preparing order...'
+                              : `Order from ${seller.shopName} on WhatsApp`}
+                          </span>
                           <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-                        </button>
+                        </Button>
                       ) : (
-                        <div className="text-xs text-rose-600 font-medium px-3 py-2 bg-rose-50 rounded-lg">
+                        <Badge variant="destructive" className="py-2 px-3">
                           Merchant WhatsApp number invalid or missing
-                        </div>
+                        </Badge>
                       )}
                     </div>
                   </div>
 
                   {/* Message Preview Box */}
-                  {isPreviewOpen && (
-                    <div className="p-4 bg-stone-900 text-stone-200 text-xs font-mono rounded-b-xl border-t border-stone-800 whitespace-pre-wrap leading-relaxed select-all">
-                      {group.whatsappMessage}
-                    </div>
-                  )}
-                </div>
+                  <AnimatePresence initial={false}>
+                    {isPreviewOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="p-4 bg-[#141519] text-[#F2F1ED] text-xs font-mono border-t border-[#23252C] whitespace-pre-wrap leading-relaxed select-all">
+                          {group.whatsappMessage}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </Card>
               );
             })
           )}
         </div>
 
-        {/* Right 1 Column: Optional Customer Delivery Information & Summary */}
+        {/* Right 1 Column: Customer Delivery Details & Summary */}
         <div className="space-y-6">
-          {/* Customer Delivery Details */}
-          <div className="bg-white rounded-xl border border-stone-200 p-5 space-y-4">
+          <Card className="p-5 sm:p-6 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-stone-900">Your Delivery Details</h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <h3 className="font-display text-sm font-bold text-[#141519]">Your Delivery Details</h3>
+              <p className="text-xs text-[#575B66] mt-0.5 leading-relaxed">
                 Included in your pre-filled WhatsApp message so merchants can compute exact shipping.
               </p>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">Your Full Name</label>
-                <input
+              <div className="space-y-1.5">
+                <Label>Your Full Name</Label>
+                <Input
                   type="text"
                   placeholder="e.g. Chinedu Eze"
                   value={customerInfo.name}
@@ -476,13 +524,12 @@ export const CheckoutPage: React.FC = () => {
                     setCustomerInfo(next);
                     validateCartWithServer(next);
                   }}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg text-stone-900 focus:outline-none focus:border-stone-900"
                 />
               </div>
 
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">WhatsApp / Phone Number</label>
-                <input
+              <div className="space-y-1.5">
+                <Label>WhatsApp / Phone Number</Label>
+                <Input
                   type="tel"
                   placeholder="e.g. 0803 123 4567"
                   value={customerInfo.phone}
@@ -491,13 +538,12 @@ export const CheckoutPage: React.FC = () => {
                     setCustomerInfo(next);
                     validateCartWithServer(next);
                   }}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg text-stone-900 focus:outline-none focus:border-stone-900"
                 />
               </div>
 
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">Street Address</label>
-                <input
+              <div className="space-y-1.5">
+                <Label>Street Address</Label>
+                <Input
                   type="text"
                   placeholder="e.g. 14 Admiralty Way, Lekki Phase 1"
                   value={customerInfo.address}
@@ -506,13 +552,12 @@ export const CheckoutPage: React.FC = () => {
                     setCustomerInfo(next);
                     validateCartWithServer(next);
                   }}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg text-stone-900 focus:outline-none focus:border-stone-900"
                 />
               </div>
 
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">City / State</label>
-                <input
+              <div className="space-y-1.5">
+                <Label>City / State</Label>
+                <Input
                   type="text"
                   placeholder="e.g. Lagos, Nigeria"
                   value={customerInfo.city}
@@ -521,13 +566,12 @@ export const CheckoutPage: React.FC = () => {
                     setCustomerInfo(next);
                     validateCartWithServer(next);
                   }}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg text-stone-900 focus:outline-none focus:border-stone-900"
                 />
               </div>
 
-              <div>
-                <label className="block font-medium text-stone-700 mb-1">Special Order Note</label>
-                <textarea
+              <div className="space-y-1.5">
+                <Label>Special Order Note</Label>
+                <Textarea
                   rows={2}
                   placeholder="e.g. Size 43, preferred delivery before Friday"
                   value={customerInfo.note}
@@ -536,45 +580,50 @@ export const CheckoutPage: React.FC = () => {
                     setCustomerInfo(next);
                     validateCartWithServer(next);
                   }}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg text-stone-900 focus:outline-none focus:border-stone-900"
                 />
               </div>
             </div>
-          </div>
+          </Card>
 
-          {/* Cart Grand Total Summary */}
-          <div className="bg-white rounded-xl border border-stone-200 p-5 space-y-4">
-            <h3 className="text-sm font-bold text-stone-900">Cart Breakdown</h3>
+          <Card className="p-5 sm:p-6 space-y-4">
+            <h3 className="font-display text-sm font-bold text-[#141519]">Cart Breakdown</h3>
 
-            <div className="space-y-2 text-xs divide-y divide-stone-100">
+            <div className="space-y-2 text-xs divide-y divide-[#EFEEE9]">
               {sellerGroups.map((group) => (
                 <div key={group.seller.id} className="pt-2 first:pt-0 flex items-center justify-between">
-                  <span className="text-stone-600 truncate max-w-40">{group.seller.shopName}</span>
-                  <span className="font-semibold text-stone-900 tabular-nums">
+                  <span className="text-[#575B66] truncate max-w-40">{group.seller.shopName}</span>
+                  <span className="font-semibold text-[#141519] tabular-nums">
                     {formatCurrency(group.subtotal)}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="pt-3 border-t border-stone-200 flex items-center justify-between">
+            <Separator />
+
+            <div className="flex items-center justify-between">
               <div>
-                <span className="text-sm font-bold text-stone-900">Total Cart Value</span>
-                <p className="text-[11px] text-stone-400">Excludes shipping confirmed on WhatsApp</p>
+                <span className="text-sm font-bold text-[#141519]">Total Cart Value</span>
+                <p className="text-[11px] text-[#8E929E]">Excludes shipping confirmed on WhatsApp</p>
               </div>
-              <span className="text-lg font-bold text-stone-900 tabular-nums">
+              <span className="font-sans text-lg font-semibold text-[#141519] tabular-nums">
                 {formatCurrency(grandTotal)}
               </span>
             </div>
 
-            <button
+            <Button
               type="button"
-              onClick={clearCart}
-              className="w-full py-2 text-xs font-medium text-stone-500 hover:text-rose-600 transition-colors text-center cursor-pointer"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                clearCart();
+                toast.success('Entire cart cleared');
+              }}
+              className="w-full text-[#575B66] hover:text-rose-600 hover:bg-rose-50"
             >
               Clear Entire Cart
-            </button>
-          </div>
+            </Button>
+          </Card>
         </div>
       </div>
     </div>

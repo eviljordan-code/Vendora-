@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import { ShieldAlert } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { NavigationProvider, useNavigation } from './context/NavigationContext';
@@ -9,6 +11,10 @@ import { Footer } from './components/common/Footer';
 import { PWAProvider } from './context/PWAContext';
 import { OfflineBanner } from './components/pwa/OfflineBanner';
 import { PWAInstallBanner, PWAInstallModal } from './components/pwa/PWAInstallUI';
+import { TooltipProvider } from './components/ui/tooltip';
+import { Toaster } from './components/ui/sonner';
+import { Card } from './components/ui/card';
+import { Button } from './components/ui/button';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -30,9 +36,9 @@ import { SettingsPage } from './pages/SettingsPage';
 import { WishlistPage } from './pages/WishlistPage';
 import { RecentlyViewedPage } from './pages/RecentlyViewedPage';
 import { ComparisonPage } from './pages/ComparisonPage';
+import { SupportPage } from './pages/SupportPage';
 import { api } from './services/api';
 import { MarketplaceSettings } from './types';
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
 
 const RouterView: React.FC = () => {
   const { currentPath, navigate } = useNavigation();
@@ -81,84 +87,54 @@ const RouterView: React.FC = () => {
     }
   }, [currentPath]);
 
-  // Route matcher
   const renderRoute = () => {
     const path = currentPath;
 
-    // Homepage
     if (path === '/' || path === '') {
       return <HomePage />;
     }
-
-    // Products list
     if (path === '/products') {
       return <ProductsPage />;
     }
-
-    // Product detail: /products/:slug
     if (path.startsWith('/products/')) {
       const slug = path.replace('/products/', '');
       return <ProductDetailPage slugOrId={slug} />;
     }
-
-    // Categories list
     if (path === '/categories') {
       return <CategoriesPage />;
     }
-
-    // Category products: /categories/:slug
     if (path.startsWith('/categories/')) {
       const slug = path.replace('/categories/', '');
       return <ProductsPage initialCategory={slug} />;
     }
-
-    // Shops directory
     if (path === '/shops') {
       return <ShopsDirectoryPage />;
     }
-
-    // Shop detail: /shops/:slug
     if (path.startsWith('/shops/')) {
       const slug = path.replace('/shops/', '');
       return <ShopPage slug={slug} />;
     }
-
-    // Cart
     if (path === '/cart') {
       return <CartPage />;
     }
-
-    // Checkout
     if (path === '/checkout') {
       return <CheckoutPage />;
     }
-
-    // Customer Settings
     if (path === '/settings') {
       return <SettingsPage />;
     }
-
-    // Buyer Wishlist
     if (path === '/wishlist') {
       return <WishlistPage />;
     }
-
-    // Recently Viewed
     if (path === '/recently-viewed') {
       return <RecentlyViewedPage />;
     }
-
-    // Product Comparison
     if (path === '/compare') {
       return <ComparisonPage />;
     }
-
-    // OAuth Callback handler for Supabase and Google OAuth redirects
     if (path === '/auth/callback' || path.startsWith('/auth/callback')) {
       return <AuthCallbackPage />;
     }
-
-    // Unified Google Authentication route & legacy route aliases
     if (
       path === '/login' ||
       path === '/seller/login' ||
@@ -168,14 +144,14 @@ const RouterView: React.FC = () => {
     ) {
       return <GoogleLoginPage />;
     }
-
-    // Seller Onboarding
     if (path === '/seller/onboarding') {
       return <SellerOnboardingPage />;
     }
-
-    // Seller Dashboard routes
-    if (path.startsWith('/seller/dashboard') || path.startsWith('/seller/products') || path.startsWith('/seller/settings')) {
+    if (
+      path.startsWith('/seller/dashboard') ||
+      path.startsWith('/seller/products') ||
+      path.startsWith('/seller/settings')
+    ) {
       if (!user) {
         return <GoogleLoginPage />;
       }
@@ -185,45 +161,44 @@ const RouterView: React.FC = () => {
       return <SellerDashboardPage />;
     }
 
-    // Admin routes - Strictly restricted to authorized owner
     if (path.startsWith('/admin')) {
       if (!user) {
         return <GoogleLoginPage />;
       }
       if (!isOwnerAdmin) {
         return (
-          <div className="max-w-md mx-auto my-16 p-8 bg-white rounded-3xl border border-stone-200 text-center shadow-lg">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
-              <ShieldAlert className="w-6 h-6" />
-            </div>
-            <h2 className="text-xl font-bold text-stone-900">Access Denied</h2>
-            <p className="text-xs text-stone-600 mt-2 leading-relaxed">
-              This administrative portal is restricted strictly to the authorized Vendora administrator.
-            </p>
-            <div className="mt-4 p-3 bg-stone-50 rounded-xl text-xs font-mono text-stone-600 border border-stone-200">
-              Signed in as: {user.email}
-            </div>
-            <div className="mt-6 flex flex-col gap-2">
-              <button
-                onClick={() => navigate('/')}
-                className="w-full py-2.5 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 transition-colors cursor-pointer"
-              >
-                Return to Marketplace
-              </button>
-              <button
-                onClick={logout}
-                className="w-full py-2.5 bg-stone-100 text-stone-700 rounded-xl text-xs font-semibold hover:bg-stone-200 transition-colors cursor-pointer"
-              >
-                Sign Out
-              </button>
-            </div>
+          <div className="max-w-md mx-auto px-4 py-16">
+            <Card className="p-8 text-center space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+                <ShieldAlert className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="font-display text-xl font-bold text-[#141519]">Access Denied</h2>
+                <p className="text-xs sm:text-sm text-[#575B66] mt-2 leading-relaxed">
+                  This administrative portal is restricted strictly to the authorized Vendora administrator.
+                </p>
+              </div>
+              <div className="p-3 bg-[#F8F8F6] rounded-xl text-xs font-mono text-[#575B66] border border-[#E5E4DF] break-all">
+                Signed in as: {user.email}
+              </div>
+              <div className="pt-2 flex flex-col gap-2">
+                <Button type="button" onClick={() => navigate('/')} className="w-full">
+                  Return to Marketplace
+                </Button>
+                <Button type="button" variant="secondary" onClick={logout} className="w-full">
+                  Sign Out
+                </Button>
+              </div>
+            </Card>
           </div>
         );
       }
       return <AdminDashboardPage />;
     }
 
-    // Policy & Info
+    if (path === '/support' || path === '/customer-support') {
+      return <SupportPage />;
+    }
     if (path === '/faq') {
       return <FAQPage />;
     }
@@ -240,24 +215,21 @@ const RouterView: React.FC = () => {
       return <PrivacyPage />;
     }
 
-    // Fallback: 404
     return (
-      <div className="max-w-md mx-auto px-4 py-20 text-center">
-        <h2 className="text-2xl font-bold text-stone-900">404 - Page Not Found</h2>
-        <p className="text-xs text-stone-500 mt-2">
-          The requested page does not exist or has been moved.
-        </p>
-        <button
-          onClick={() => navigate('/')}
-          className="mt-6 inline-block px-4 py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 transition-colors cursor-pointer"
-        >
-          Return to Storefront
-        </button>
+      <div className="max-w-md mx-auto px-4 py-20">
+        <Card className="p-8 text-center space-y-4">
+          <h2 className="font-display text-2xl font-bold text-[#141519]">404 — Page Not Found</h2>
+          <p className="text-xs sm:text-sm text-[#575B66]">
+            The requested page does not exist or may have moved.
+          </p>
+          <Button type="button" variant="emerald" onClick={() => navigate('/')}>
+            Return to Storefront
+          </Button>
+        </Card>
       </div>
     );
   };
 
-  // Completely isolate the separate Admin Portal from normal Vendora marketplace chrome
   if (currentPath.startsWith('/admin') && user && isOwnerAdmin) {
     return (
       <>
@@ -268,31 +240,30 @@ const RouterView: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fafaf9] text-stone-900 selection:bg-stone-900 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#F8F8F6] text-[#141519] selection:bg-[#0B6B50] selection:text-white">
       <OfflineBanner />
 
-      {/* Quiet top announcement strip */}
       {settings?.announcementText && (
-        <div className="bg-stone-900 text-white text-[11px] font-medium py-1.5 px-4 text-center tracking-wide">
+        <div className="bg-[#141519] text-stone-100 text-[11px] font-medium py-1.5 px-4 text-center">
           <span>{settings.announcementText}</span>
         </div>
       )}
 
-      {/* Main Top Header */}
       <Header />
 
-      {/* Dynamic Page Content */}
       <main className="flex-1">
-        {renderRoute()}
+        <motion.div
+          key={currentPath || '/'}
+          initial={{ opacity: 0.92 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.14, ease: 'easeOut' }}
+        >
+          {renderRoute()}
+        </motion.div>
       </main>
 
-      {/* Footer */}
       <Footer />
-
-      {/* Global Location Selector Modal */}
       <LocationSelectorModal />
-
-      {/* PWA Install Experience (Android/Chromium native prompt, iOS Safari guide & Desktop instructions) */}
       <PWAInstallBanner />
       <PWAInstallModal />
     </div>
@@ -301,16 +272,19 @@ const RouterView: React.FC = () => {
 
 export default function App() {
   return (
-    <NavigationProvider>
-      <PWAProvider>
-        <AuthProvider>
-          <LocationProvider>
-            <CartProvider>
-              <RouterView />
-            </CartProvider>
-          </LocationProvider>
-        </AuthProvider>
-      </PWAProvider>
-    </NavigationProvider>
+    <TooltipProvider delayDuration={200}>
+      <NavigationProvider>
+        <PWAProvider>
+          <AuthProvider>
+            <LocationProvider>
+              <CartProvider>
+                <RouterView />
+                <Toaster position="top-right" />
+              </CartProvider>
+            </LocationProvider>
+          </AuthProvider>
+        </PWAProvider>
+      </NavigationProvider>
+    </TooltipProvider>
   );
 }

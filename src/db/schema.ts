@@ -265,6 +265,52 @@ export const advertisements = pgTable('advertisements', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
+// AI Customer Support Conversations table (scoped by hashed guest session token or vendor user ID)
+export const supportConversations = pgTable('support_conversations', {
+  id: text('id').primaryKey(),
+  ownerKey: text('owner_key').notNull(), // 'vendor:<userId>' or 'guest:<sha256>'
+  userType: text('user_type').notNull().default('guest_customer'), // 'guest_customer' | 'authenticated_vendor'
+  vendorUserId: text('vendor_user_id'),
+  messages: json('messages').$type<
+    Array<{
+      id: string;
+      role: 'user' | 'assistant';
+      content: string;
+      timestamp: string;
+      intent?: string;
+    }>
+  >().notNull().default([]),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// AI Customer Support Complaints table (accessible only by reference token / owning vendor / admin)
+export const supportComplaints = pgTable('support_complaints', {
+  id: text('id').primaryKey(),
+  referenceNumber: text('reference_number').notNull().unique(),
+  userType: text('user_type').notNull(), // 'guest_customer' | 'authenticated_vendor'
+  vendorUserId: text('vendor_user_id'),
+  vendorShopName: text('vendor_shop_name'),
+  reporterName: text('reporter_name'),
+  contactEmail: text('contact_email'),
+  category: text('category').notNull(),
+  description: text('description').notNull(),
+  productReference: text('product_reference'),
+  vendorReference: text('vendor_reference'),
+  attachmentUrls: json('attachment_urls').$type<
+    Array<{ url: string; name: string; mimeType: string; size: number }>
+  >().notNull().default([]),
+  conversationId: text('conversation_id'),
+  conversationSummary: text('conversation_summary'),
+  status: text('status').notNull().default('received'),
+  emailDeliveryStatus: text('email_delivery_status').notNull().default('pending'), // 'pending' | 'delivered' | 'failed'
+  emailError: text('email_error'),
+  emailRetryCount: integer('email_retry_count').notNull().default(0),
+  lastEmailAttemptAt: timestamp('last_email_attempt_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 // Relationships
 export const usersRelations = relations(users, ({ many, one }) => ({
   seller: one(sellers, {

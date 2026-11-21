@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { History, ShoppingBag, ArrowLeft, Trash2, ArrowRight } from 'lucide-react';
+import { toast } from 'sonner';
 import { useNavigation } from '../context/NavigationContext';
 import { preferencesStorage } from '../utils/preferences';
 import { api } from '../services/api';
 import { Product } from '../types';
 import { ProductCard } from '../components/products/ProductCard';
+import { Card } from '@/src/components/ui/card';
+import { Button } from '@/src/components/ui/button';
+import { Skeleton } from '@/src/components/ui/skeleton';
 
 export const RecentlyViewedPage: React.FC = () => {
   const { navigate } = useNavigation();
@@ -21,7 +25,6 @@ export const RecentlyViewedPage: React.FC = () => {
 
     try {
       const res = await api.getBatchProducts(ids);
-      // Preserve the order of recent viewing
       const map = new Map(res.products.map((p) => [p.id, p]));
       const ordered = ids.map((id) => map.get(id)).filter((p): p is Product => !!p);
       setProducts(ordered);
@@ -48,80 +51,76 @@ export const RecentlyViewedPage: React.FC = () => {
       localStorage.removeItem('markethub_recently_viewed');
       window.dispatchEvent(new CustomEvent('markethub_recently_viewed_updated', { detail: [] }));
       setProducts([]);
+      toast.success('Browsing history cleared');
     } catch (e) {
       console.error(e);
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Top Breadcrumb & Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E5E4DF]">
         <div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => navigate('/products')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-stone-900 transition-colors mb-2 cursor-pointer"
+            className="-ml-2 mb-2"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Continue Shopping</span>
-          </button>
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          </Button>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EBF7F2] border border-[#BFE3D5] text-[#0B6B50] flex items-center justify-center shrink-0">
               <History className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
+              <h1 className="font-display text-2xl font-bold text-[#141519] tracking-tight">
                 Recently Viewed
               </h1>
-              <p className="text-xs text-stone-500">
-                Products you have browsed recently
+              <p className="text-xs text-[#575B66]">
+                Products you have inspected across Vendora stores
               </p>
             </div>
           </div>
         </div>
 
         {products.length > 0 && (
-          <button
-            type="button"
-            onClick={handleClear}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors cursor-pointer"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={handleClear}>
             <Trash2 className="w-3.5 h-3.5" />
             <span>Clear History</span>
-          </button>
+          </Button>
         )}
       </div>
 
-      {/* Content */}
       {isLoading ? (
-        <div className="py-20 text-center">
-          <div className="w-8 h-8 border-2 border-stone-300 border-t-stone-900 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs text-stone-500">Loading browsing history...</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-72 rounded-2xl" />
+          ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="py-24 text-center max-w-sm mx-auto space-y-4">
-          <div className="w-16 h-16 rounded-3xl bg-stone-100 text-stone-300 flex items-center justify-center mx-auto">
-            <History className="w-8 h-8" />
+        <Card className="p-12 text-center max-w-md mx-auto space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#F2F1ED] text-[#8E929E] flex items-center justify-center mx-auto">
+            <History className="w-7 h-7" />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-stone-900">No recently viewed items</h3>
-            <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-              As you browse products across the marketplace, your recently visited items will appear here for fast return.
+          <div className="space-y-1">
+            <h3 className="font-display text-base font-bold text-[#141519]">
+              No recently viewed items
+            </h3>
+            <p className="text-xs sm:text-sm text-[#575B66] leading-relaxed">
+              As you inspect products across Vendora, your recently visited items will appear here for easy return.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/products')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-          >
+          <Button type="button" variant="emerald" onClick={() => navigate('/products')}>
             <ShoppingBag className="w-4 h-4" />
             <span>Explore Products</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
-        <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

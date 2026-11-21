@@ -30,6 +30,7 @@ import {
 } from '../types/index.js';
 import { AUTHORIZED_OWNER_EMAIL } from './auth.js';
 import { cloudSqlRepo } from './cloudsql-repo.js';
+import { deleteStoreProfilePicture, isSupabaseStorePictureUrl } from './supabase-storage.js';
 import { calculateDistanceKm } from '../utils/distance.js';
 import { CITY_COORDINATES, NIGERIAN_STATES } from '../utils/nigeria-locations.js';
 
@@ -255,38 +256,22 @@ class MarketplaceDatabase {
       this.data.products = (pgData.products || []).map((p) => this.mapPgProduct(p));
       this.lastProductSyncAt = Date.now();
 
-      // 5. Synchronize Seller Applications
-      if (pgData.sellerApplications && pgData.sellerApplications.length > 0) {
-        for (const a of pgData.sellerApplications) {
-          const existing = this.data.sellerApplications.find((app) => app.id === a.id);
-          const appObj: SellerApplication = {
-            id: a.id,
-            ownerUserId: a.ownerUserId,
-            requestedShopName: a.requestedShopName,
-            requestedWhatsapp: a.requestedWhatsapp,
-            requestedContactPhone: a.requestedContactPhone || undefined,
-            requestedLocation: a.requestedLocation || undefined,
-            requestedDescription: a.requestedDescription,
-            contactEmail: a.contactEmail,
-            applicationStatus: a.applicationStatus as SellerApprovalStatus,
-            reviewNotes: a.reviewNotes || undefined,
-            reviewedBy: a.reviewedBy || undefined,
-            reviewedAt: a.reviewedAt ? a.reviewedAt.toISOString() : undefined,
-            createdAt: a.createdAt.toISOString(),
-          };
-
-          if (existing) {
-            Object.assign(existing, appObj);
-          } else {
-            this.data.sellerApplications.push(appObj);
-          }
-        }
-      }
-      for (const a of this.data.sellerApplications) {
-        if (!pgData.sellerApplications.some((app) => app.id === a.id)) {
-          await cloudSqlRepo.upsertApplication(a).catch((e) => console.error('Cloud SQL application sync err:', e));
-        }
-      }
+      // 5. Synchronize Seller Applications (Strictly PG authoritative so permanently deleted accounts never resurrect stale local entries)
+      this.data.sellerApplications = (pgData.sellerApplications || []).map((a) => ({
+        id: a.id,
+        ownerUserId: a.ownerUserId,
+        requestedShopName: a.requestedShopName,
+        requestedWhatsapp: a.requestedWhatsapp,
+        requestedContactPhone: a.requestedContactPhone || undefined,
+        requestedLocation: a.requestedLocation || undefined,
+        requestedDescription: a.requestedDescription,
+        contactEmail: a.contactEmail,
+        applicationStatus: a.applicationStatus as SellerApprovalStatus,
+        reviewNotes: a.reviewNotes || undefined,
+        reviewedBy: a.reviewedBy || undefined,
+        reviewedAt: a.reviewedAt ? a.reviewedAt.toISOString() : undefined,
+        createdAt: a.createdAt.toISOString(),
+      }));
 
       // 6. Synchronize Settings
       if (pgData.settings) {
@@ -1117,6 +1102,8 @@ class MarketplaceDatabase {
       }
     }
 
+    let previousOnboardingLogoUrl: string | undefined;
+
     if (seller) {
       // Update existing seller profile
       seller.shopName = params.shopName.trim();
@@ -1132,7 +1119,13 @@ class MarketplaceDatabase {
       if (params.pickupAddress) seller.pickupAddress = params.pickupAddress.trim();
       if (lat !== null) seller.latitude = lat;
       if (lng !== null) seller.longitude = lng;
-      if (params.logoUrl) seller.logoUrl = params.logoUrl;
+      if (params.logoUrl !== undefined) {
+        const cleanLogo = params.logoUrl.trim() || undefined;
+        if (seller.logoUrl && seller.logoUrl !== cleanLogo) {
+          previousOnboardingLogoUrl = seller.logoUrl;
+        }
+        seller.logoUrl = cleanLogo;
+      }
       seller.updatedAt = now;
       if (isAutoApproved) {
         seller.approvalStatus = 'approved';
@@ -1146,13 +1139,17 @@ class MarketplaceDatabase {
       }
     } else {
       // Create new seller profile
+      const initialLogoUrl =
+        params.logoUrl !== undefined
+          ? (params.logoUrl.trim() || undefined)
+          : user.avatarUrl;
       seller = {
         id: `sel_${crypto.randomBytes(6).toString('hex')}`,
         ownerUserId: user.id,
         shopName: params.shopName.trim(),
         slug,
         description: params.description.trim(),
-        logoUrl: params.logoUrl || user.avatarUrl,
+        logoUrl: initialLogoUrl,
         contactPhone: params.contactPhone.trim(),
         whatsappNumber: params.whatsappNumber.trim(),
         location: params.location.trim(),
@@ -1224,11 +1221,15 @@ class MarketplaceDatabase {
     );
 
     this.saveDatabase();
+    await cloudSqlRepo.upsertUser(user);
     await Promise.all([
       cloudSqlRepo.upsertSeller(seller),
-      cloudSqlRepo.upsertUser(user),
       app ? cloudSqlRepo.upsertApplication(app) : Promise.resolve(),
     ]);
+
+    if (previousOnboardingLogoUrl && previousOnboardingLogoUrl !== seller.logoUrl) {
+      await this.cleanupUnusedImageRef(previousOnboardingLogoUrl);
+    }
 
     const { passwordHash, ...cleanUser } = user;
     return {
@@ -1263,6 +1264,17 @@ class MarketplaceDatabase {
 
   private async cleanupUnusedImageRef(imageUrl: string, excludeProductId?: string, excludeAdId?: string): Promise<void> {
     if (!imageUrl || typeof imageUrl !== 'string') return;
+
+    if (isSupabaseStorePictureUrl(imageUrl)) {
+      const stillReferencedInMem = this.data.sellers.some((s) => s.logoUrl === imageUrl);
+      if (!stillReferencedInMem) {
+        await deleteStoreProfilePicture(imageUrl).catch((e) => {
+          console.warn('Notice: Could not clean up Supabase store picture:', e);
+        });
+      }
+      return;
+    }
+
     let filename: string | undefined;
     if (imageUrl.includes('/api/images/')) {
       filename = imageUrl.split('/api/images/').pop()?.split('?')[0];
@@ -1786,9 +1798,16 @@ class MarketplaceDatabase {
     if (index === -1) return null;
 
     const current = this.data.sellers[index];
+    const previousLogoUrl = current.logoUrl;
+    const normalizedLogoUpdate =
+      updates.logoUrl !== undefined
+        ? (typeof updates.logoUrl === 'string' && updates.logoUrl.trim() ? updates.logoUrl.trim() : undefined)
+        : undefined;
+
     const updated: Seller = {
       ...current,
       ...updates,
+      ...(updates.logoUrl !== undefined ? { logoUrl: normalizedLogoUpdate } : {}),
       id: current.id,
       ownerUserId: current.ownerUserId,
       updatedAt: new Date().toISOString(),
@@ -1836,6 +1855,11 @@ class MarketplaceDatabase {
       cloudSqlRepo.upsertSeller(updated),
       app ? cloudSqlRepo.upsertApplication(app) : Promise.resolve(),
     ]);
+
+    if (updates.logoUrl !== undefined && previousLogoUrl && previousLogoUrl !== updated.logoUrl) {
+      await this.cleanupUnusedImageRef(previousLogoUrl);
+    }
+
     return updated;
   }
 
